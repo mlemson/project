@@ -134,7 +134,8 @@ function wgsNaarRd(lat, lon) {
 
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
-const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
+catch (e) { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -420,7 +421,7 @@ async function laad(cx, cy, naam) {
     meld('Straat en water', 'laden');
     const L = {}, lagen = ['waterdeel', 'overbruggingsdeel', 'wegdeel', 'ondersteunendwegdeel', 'begroeidterreindeel', 'onbegroeidterreindeel', 'vegetatieobject_punt', 'vegetatieobject_vlak', 'paal', 'scheiding_lijn', 'spoor']; let i = 0, mis = 0;
     await parallel(lagen.map(k => async () => { try { L[k] = await bgt(k, bb); } catch (e) { L[k] = []; mis++; } if (nog()) meld('Straat en water', `${++i} van ${lagen.length}`); }), 6);
-    if (!nog()) return; W.bgt = L; bouwWater(); bouwKaart(); await pand; if (!nog()) return; bouwStraat(); schaduwGrond();
+    if (!nog()) return; W.bgt = L; L.overbruggingsdeel = L.overbruggingsdeel.filter(f => !Object.values(f.properties).includes('pijler')); L.spoor = L.spoor.filter(f => !(f.properties.relatieve_hoogteligging < 0)); bouwWater(); bouwKaart(); await pand; if (!nog()) return; bouwStraat(); schaduwGrond();
     meld('Straat en water', mis ? 'deels geladen' : 'klaar', mis); teken();
   })();
   await Promise.all([foto, pand, straat]); if (!nog()) return;
@@ -785,7 +786,7 @@ async function infoGrond(x, y) {
   knoppen([['Maak dit het midden', () => ga(X, Y, 'Gekozen plek')], ['Loop vanaf hier', () => startLoop(x, -y)], ['Regels op de kaart', 0, `https://omgevingswet.overheid.nl/regels-op-de-kaart/zoeken/locatie?locatie-stelsel=RD&locatie-x=${X.toFixed(0)}&locatie-y=${Y.toFixed(0)}`]]); tab('info'); const g = W.G;
   const plan = url(API.plan, { service: 'WMS', version: '1.3.0', request: 'GetFeatureInfo', layers: 'enkelbestemming', query_layers: 'enkelbestemming', styles: '', crs: 'EPSG:28992', bbox: [X - 2, Y - 2, X + 2, Y + 2].join(), width: 101, height: 101, i: 50, j: 50, info_format: 'application/json' });
   const [k, b] = await Promise.allSettled([wfs(API.kad, 'kadastralekaart:Perceel', X, Y, .05, 1), haal(plan)]); if (W.G !== g || $('iT').textContent !== 'Grond') return; const q = k.value?.features[0]?.properties, z = b.value?.features[0]?.properties, r = [];
-  if (q) r.push(['Perceel', `${q.kadastraleGemeenteWaarde} ${q.sectie} ${q.perceelnummer}`], ['Perceelgrootte', nl(q.kadastraleGrootteWaarde) + ' m²']); if (z) r.push(['Bestemming', z.naam || z.bestemmingshoofdgroep], ['Hoofdgroep', z.bestemmingshoofdgroep !== z.naam ? z.bestemmingshoofdgroep : null], ['Plan', z.naamplan || z.plannaam]); dl([...r, ...basis]); $('iN').textContent = z ? 'Controleer altijd het actuele omgevingsplan; nieuwere wijzigingen staan in Regels op de kaart.' : 'Geen bestemmingsplan gevonden in dit bestand. Kijk in Regels op de kaart.';
+  if (q) r.push(['Perceel', `${q.kadastraleGemeenteWaarde} ${q.sectie} ${q.perceelnummer}`], ['Perceelgrootte', nl(q.kadastraleGrootteWaarde) + ' m²']); if (z) r.push(['Bestemming', z.naam || z.bestemmingshoofdgroep], ['Hoofdgroep', z.bestemmingshoofdgroep !== z.naam ? z.bestemmingshoofdgroep : null], ['Planstatus', z.dossierstatus || z.planstatus]); if (/^https:\/\/[^\s]+$/.test((z?.verwijzingnaartekst || '').split(',')[0])) { const a = document.createElement('a'); a.className = 'btn'; a.textContent = 'Lees de planregels'; a.href = z.verwijzingnaartekst.split(',')[0]; a.target = '_blank'; a.rel = 'noopener'; a.style.textDecoration = 'none'; $('iK').append(a); } dl([...r, ...basis]); $('iN').textContent = z ? 'Controleer altijd het actuele omgevingsplan; nieuwere wijzigingen staan in Regels op de kaart.' : 'Geen bestemmingsplan gevonden in dit bestand. Kijk in Regels op de kaart.';
 }
 function meetPunt(p) {
   if (meet.length === 2) { meet.length = 0; while (W.G.meet.children.length) ruimOp(W.G.meet.children[0]); } meet.push(p.clone()); const b = new THREE.Mesh(new THREE.SphereGeometry(clamp(camera.position.distanceTo(p) * .006, .06, 2), 12, 8), new THREE.MeshBasicMaterial({ color: '#d8401f', depthTest: false })); b.position.copy(p); b.renderOrder = 9; W.G.meet.add(b);
