@@ -10,8 +10,8 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { JAREN, PPM, haalBeeld, schatK, strook, ramen, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798216195';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten } from './gevels.js?v=1798216195';
+import { JAREN, PPM, haalBeeld, schatK, strook, ramen, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798216352';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten } from './gevels.js?v=1798216352';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -192,7 +192,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798216195')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798216352')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -844,10 +844,6 @@ async function luchtGevels(nog) {
   if (!nog()) return; if (!jaren.length) return meld(rij, 'niet hier'); jaren.sort((a, b) => a.i - b.i);
   for (const j of jaren) { let s = 0, g = 0; j.K.forEach((k, q) => { if (k[2] > .3) { const w = Math.min(12, pan[q].H); s += Math.hypot(k[0], k[1]) * w; g += w; } }); j.scheef = g ? s / g : 9; }
   const recht = j => { const raakt = new Set(); j.K.forEach((k, q) => { const p = pan[q].p; if (k[2] < .3) return; p.kf = k; const b = W.batches[p.bi].dak.geometry.attributes, [s, c] = p.dak, P = p.weg && p.kopie?.dak || null; for (let i = 0; i < c; i++) { const x = P ? P[i * 3] : b.position.array[(s + i) * 3], y = P ? P[i * 3 + 1] : b.position.array[(s + i) * 3 + 1], z = P ? P[i * 3 + 2] : b.position.array[(s + i) * 3 + 2], h = Math.max(0, y + W.nul - p.grond); b.uv.array[(s + i) * 2] = clamp((x + k[0] * h + R) / (2 * R), 0, 1); b.uv.array[(s + i) * 2 + 1] = clamp((-z + k[1] * h + R) / (2 * R), 0, 1); } raakt.add(b.uv); }); for (const u of raakt) u.needsUpdate = true; };
-  // 2. ondergrond en daken: neem uit de laatste drie jaar de foto die het rechtst van boven is
-  const grond = (async () => {
-    const nu = jaren[0], best = jaren.slice(0, 3).reduce((a, b) => b.scheef < a.scheef - .06 ? b : a, nu); if (best !== nu) try { const c = await luchtfoto(cx - R, cy - R, cx + R, cy + R, MAXTEX, null, best.laag); if (!nog()) return; W.fotoTex?.dispose(); W.fotoTex = tex(c); } catch { recht(nu); schoon(); return stijl(); } recht(best); schoon(); W.fotoJaar = best.jaar; stijl();
-  })();
   const schoon = () => {                     // schuin afgebeelde daken van de grond halen: anders zie je elk dak twee keer
     const bron = W.fotoTex?.image; if (!bron) return; const c = document.createElement('canvas'); c.width = c.height = bron.width; const g = c.getContext('2d'), k = c.width / (2 * R); g.drawImage(bron, 0, 0); const vol = (x, y) => { const i = (x + R) / W.step | 0, j = (R - y) / W.step | 0; return i < 0 || j < 0 || i >= W.n || j >= W.n || W.pandAlles?.[j * W.n + i]; };
     for (const { p } of pan) { const q = p.kf; if (!q) continue; const sx = q[0] * p.H, sy = q[1] * p.H, l = Math.hypot(sx, sy); if (l < .15) continue; const rs = p.voet.map(lok), al = rs.flat(), dx = sx * (1 + .5 / l), dy = sy * (1 + .5 / l), voor = al.filter(a => (a[0] - p.mid[0]) * sx + (a[1] - p.mid[1]) * sy > 0); if (voor.filter(a => vol(a[0] + sx + dx * .6, a[1] + sy + dy * .6)).length > voor.length * .6) continue;
@@ -855,6 +851,10 @@ async function luchtGevels(nog) {
       g.save(); g.beginPath(); for (let t = 0; t <= 1.001; t += 1 / Math.max(1, Math.ceil(l / 1.2))) for (const v of rs) { v.forEach((a, i) => { const b = 1 + m * 2 / Math.max(3, Math.hypot(a[0] - p.mid[0], a[1] - p.mid[1])); g[i ? 'lineTo' : 'moveTo']((p.mid[0] + (a[0] - p.mid[0]) * b + sx * t + R) * k, (R - p.mid[1] - (a[1] - p.mid[1]) * b - sy * t) * k); }); g.closePath(); } g.clip(); g.drawImage(bron, x0 + dx * k, y0 - dy * k, x1 - x0, y1 - y0, x0, y0, x1 - x0, y1 - y0); g.restore(); }
     W.grondTex?.dispose(); W.grondTex = tex(c); for (const p of W.panden) { p.vlek = null; if (p.weg) vlekWeg(p, true); }
   };
+  // 2. ondergrond en daken: neem uit de laatste drie jaar de foto die het rechtst van boven is
+  const grond = (async () => {
+    const nu = jaren[0], best = jaren.slice(0, 3).reduce((a, b) => b.scheef < a.scheef - .06 ? b : a, nu); if (best !== nu) try { const c = await luchtfoto(cx - R, cy - R, cx + R, cy + R, MAXTEX, null, best.laag); if (!nog()) return; W.fotoTex?.dispose(); W.fotoTex = tex(c); } catch { recht(nu); schoon(); return stijl(); } recht(best); schoon(); W.fotoJaar = best.jaar; stijl();
+  })().catch(e => { console.warn(e); klok.push('FOUT grond ' + e.message); });
   // 3. per gevel het jaar kiezen waarin hij het best zichtbaar is
   const F = Math.min(R, TOUCH ? 70 : 120), werk = new Map(), al = []; pan.forEach(({ p }, q) => { if (Math.max(Math.abs(p.mid[0]), Math.abs(p.mid[1])) > F - 4) return; for (const g of gevels(p)) { if (g.blind || g.eigen || g.len < 1.8 || g.H < 2.2) continue; const l = jaren.map(j => { const k = j.K[q]; return { j, k, z: k[2] > .3 ? -(k[0] * g.n[0] + k[1] * g.n[1]) : 0 }; }).filter(o => o.z > .07).sort((a, b) => b.z * (1 - b.j.i * .025) - a.z * (1 - a.j.i * .025)); if (!l.length) continue; const w = { p, g, u: [] }; al.push(w); for (const o of l.filter((o, i) => i === 0 || (i === 1 && o.z > l[0].z * .8 && o.z > .2))) (werk.get(o.j) || werk.set(o.j, []).get(o.j)).push({ w, k: o.k, z: o.z }); } });
   const n = 2 * Math.round(F / .08), rond = [...werk].sort((a, b) => b[1].length - a[1].length); let nr = 0; const laadt = rond.map(() => null), pak = i => i < rond.length ? laadt[i] ||= haalBeeld(rond[i][0].laag, cx, cy, F, n).catch(() => null) : null;
