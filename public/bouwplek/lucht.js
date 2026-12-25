@@ -106,20 +106,3 @@ export function fotoLicht(st, muur, doel) {
   return uit;
 }
 
-/* ---- auto's: wat op de weg staat en in de andere jaren niet, met de maat van een auto ----
-   beelden: zelfde uitsnede uit verschillende jaren; op maaiveld liggen ze precies op elkaar. masker: 1 = weg, parkeervak of erf */
-export async function zoekAutos(beelden, basis, masker) {
-  const { n, R } = basis, px = 2 * R / n, N = n * n, idx = []; for (let i = 0; i < N; i++) if (masker[i]) idx.push(i); if (idx.length < 500 || beelden.length < 3) return [];
-  const stap = Math.max(1, idx.length / 4000 | 0), mid = l => { l.sort((a, b) => a - b); return l[l.length >> 1]; }, peil = b => [0, 1, 2].map(c => { const l = []; for (let i = 0; i < idx.length; i += stap) l.push(b.d[idx[i] * 4 + c]); return mid(l); }), doel = peil(basis), ver = beelden.map(b => peil(b).map((v, c) => doel[c] / Math.max(20, v)));
-  const V = new Float32Array(N), m = beelden.length, w = new Array(m); let t0 = performance.now();
-  for (let q = 0; q < idx.length; q++) { const i = idx[q] * 4; let d = 0; for (let c = 0; c < 3; c++) { for (let k = 0; k < m; k++) { const v = beelden[k].d[i + c] * ver[k][c]; let a = k; while (a > 0 && w[a - 1] > v) { w[a] = w[a - 1]; a--; } w[a] = v; } const md = m & 1 ? w[m >> 1] : (w[m / 2 - 1] + w[m / 2]) / 2; d += (basis.d[i + c] - md) * (c === 1 ? .5 : .25); } V[idx[q]] = d; if (q % 60000 === 0 && performance.now() - t0 > 14) { await rust(); t0 = performance.now(); } }
-  // een auto is een rechthoek die anders is dan de weg, met weg eromheen
-  const uit = [], bezet = new Uint8Array(N), blob = (teken, drempel) => {
-    const lab = new Uint8Array(N), st = []; for (const p of idx) { if (lab[p] || bezet[p] || V[p] * teken < drempel) continue; const l = []; lab[p] = 1; st.push(p); while (st.length) { const q = st.pop(); l.push(q); for (const o of [1, -1, n, -n]) { const r = q + o; if (r >= 0 && r < N && !lab[r] && !bezet[r] && masker[r] && V[r] * teken >= drempel) { lab[r] = 1; st.push(r); } } }
-      const opp = l.length * px * px; if (opp < 3.6 || opp > 15) continue; let mx = 0, my = 0; for (const q of l) { mx += q % n; my += q / n | 0; } mx /= l.length; my /= l.length;
-      let best = null; for (let a = 0; a < 36; a++) { const c = Math.cos(a * Math.PI / 36), s = Math.sin(a * Math.PI / 36); let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (const q of l) { const x = q % n - mx, y = my - (q / n | 0), u = x * c + y * s, v = y * c - x * s; if (u < u0) u0 = u; if (u > u1) u1 = u; if (v < v0) v0 = v; if (v > v1) v1 = v; } const L = (u1 - u0 + 1) * px, B = (v1 - v0 + 1) * px; if (!best || L * B < best.o) best = { o: L * B, L, B, h: a * Math.PI / 36, cu: (u0 + u1) / 2, cv: (v0 + v1) / 2 }; }
-      if (best.L < best.B) { [best.L, best.B] = [best.B, best.L]; best.h += Math.PI / 2; [best.cu, best.cv] = [best.cv, -best.cu]; } if (best.L < 3.2 || best.L > 6.3 || best.B < 1.4 || best.B > 2.75 || opp / best.o < .6 || best.L / best.B < 1.5) continue;
-      const c = Math.cos(best.h), s = Math.sin(best.h), X = mx + best.cu * c - best.cv * s, Y = my - (best.cu * s + best.cv * c), kl = [0, 1, 2].map(k => mid(l.map(q => basis.d[q * 4 + k]))); for (const q of l) bezet[q] = 1; uit.push({ x: (X + .5) * px - R, y: R - (Y + .5) * px, hoek: best.h, l: best.L, b: best.B, kleur: kl, sterk: teken * drempel }); } };
-  for (const d of [42, 30, 21]) { blob(1, d); await rust(); blob(-1, d); await rust(); }
-  return uit;
-}
