@@ -68,7 +68,7 @@ export function lichtmaat(muren, ref) {      // muren van een jaar -> versterkin
 }
 export const zonmaat = muren => { const a = muren.filter(inZon).map(nevel); return a.length > 14 ? [0, 1, 2].map(c => midden(a, c) * .82) : [148, 122, 104]; };
 export function daglicht(m, maat) {
-  const z = inZon(m), t = Math.min(1, Math.max(0, (m[2] / Math.max(8, m[0]) - .98) / .2)), l = m[0] * .35 + m[1] * .5 + m[2] * .15, vlak = Math.min(1.5, 165 / Math.max(40, l));
+  const z = inZon(m), t = Math.min(1, Math.max(0, (m[2] / Math.max(8, m[0]) - 1.05) / .2)), l = m[0] * .35 + m[1] * .5 + m[2] * .15, vlak = Math.min(1.5, 165 / Math.max(40, l));
   const c = stevig(z ? nevel(m) : m.map((v, i) => v * (vlak + (maat[i] - vlak) * t)), z ? 1.35 : 1.3).map(v => v * (z ? .82 + .17 * Math.min(1, Math.max(0, (l - 165) / 45)) : .82));
   c[1] = Math.min(c[1], (c[0] + Math.min(c[0], c[2])) / 2 + 5); c[2] = Math.min(c[2], c[0] * 1.03); const top = Math.max(...c), l2 = c[0] * .35 + c[1] * .5 + c[2] * .15, ch = (top - Math.min(...c)) / Math.max(1, top);
   return (ch > .46 ? c.map(v => l2 + (v - l2) * .46 / ch) : c).map(v => Math.min(222, Math.max(24, v)));     // steen en stuc zijn warm of grijs, nooit fel
@@ -92,7 +92,7 @@ export function ramen(st, z) {
   let nr = 0; const st2 = []; for (let p = 0; p < N; p++) if (B[p] && !lab[p]) { nr++; let x0 = w, x1 = 0, y0 = h, y1 = 0, n = 0, li = 0, sterk = 0; lab[p] = nr; st2.push(p); while (st2.length) { const q = st2.pop(), x = q % w, y = q / w | 0; n++; if (T[q] === 1) li++; sterk += V[q]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b, k = Y * w + X; if (X >= 0 && Y >= 0 && X < w && Y < h && B[k] && !lab[k]) { lab[k] = nr; st2.push(k); } } }
     kan.push({ x0, x1: x1 + 1, y0, y1: y1 + 1, n, li: li / n, sterk: sterk / n }); }
   const vaag = .08 / Math.max(z, .05), rek = Math.min(.35, vaag * .5);   // uitsmeren in de hoogte door de schuine blik
-  let R = kan.filter(k => { const b = (k.x1 - k.x0) / PPM, g = (k.y1 - k.y0) / PPM; return b > .42 && b < 4.6 && g > .45 && g < 3.2 && k.n / ((k.x1 - k.x0) * (k.y1 - k.y0)) > .48 && b * g > .3 && !((k.x0 < 2 || k.x1 > w - 2) && k.y1 - k.y0 > h * .8) && !(k.y0 < 2 && k.y1 > h - 2) && !(mk && !mk[(k.y0 + 1) * w + (k.x0 + k.x1 >> 1)]); }).map(k => ({ x0: k.x0 / PPM, x1: k.x1 / PPM, y0: (h - k.y1) / PPM + rek * .5, y1: (h - k.y0) / PPM - rek * .5, li: k.li, s: k.sterk })).filter(r => r.y1 - r.y0 > .35);
+  let R = kan.filter(k => { const b = (k.x1 - k.x0) / PPM, g = (k.y1 - k.y0) / PPM; return b > .42 && b < 4.6 && g > .45 && g < 3.2 && k.n / ((k.x1 - k.x0) * (k.y1 - k.y0)) > .48 && b * g > .45 && !((k.x0 < 2 || k.x1 > w - 2) && (k.y1 - k.y0 > h * .8 || b < 1.1)) && !(k.y0 < 2 && k.y1 > h - 2) && !(mk && !mk[(k.y0 + 1) * w + (k.x0 + k.x1 >> 1)]); }).map(k => ({ x0: k.x0 / PPM, x1: k.x1 / PPM, y0: (h - k.y1) / PPM + rek * .5, y1: (h - k.y0) / PPM - rek * .5, li: k.li, s: k.sterk })).filter(r => r.y1 - r.y0 > .35);
   // zelfde bouwlaag: onder- en bovenkant gelijktrekken
   for (const kant of ['y0', 'y1']) { const l = [...R].sort((a, b) => a[kant] - b[kant]); let i = 0; while (i < l.length) { let j = i + 1; while (j < l.length && l[j][kant] - l[j - 1][kant] < .22 && l[j][kant] - l[i][kant] < .5) j++; const m = l[(i + j - 1) >> 1][kant]; for (let q = i; q < j; q++) l[q][kant] = m; i = j; } }
   const ruw = N / PPM / PPM, opp = R.reduce((a, r) => a + (r.x1 - r.x0) * (r.y1 - r.y0), 0) / ruw;
