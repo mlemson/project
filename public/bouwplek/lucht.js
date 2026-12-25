@@ -99,3 +99,9 @@ export function ramen(st, z) {
   uit.ramen = R.map(r => { const b = r.x1 - r.x0, laag = r.y0 < .55; return [r.x0, r.x1, laag && b < 1.35 && r.y1 > 1.7 ? 0 : Math.max(0, r.y0), r.y1, laag && b < 1.35 && r.y1 > 1.7 && r.y1 < 2.9 ? 3 : r.li > .5 ? 1 : 2, r.s]; });
   uit.opp = opp; uit.ruis = mid; uit.drempel = dr; uit.zeker = uit.groen > .2 || z < .17 ? 0 : R.length ? (opp > .035 && opp < .62 ? Math.min(1, z / .3) : 0) : (z > .22 && uit.deel > .72 ? .6 : 0); return uit;
 }
+/* Strook naar daglicht: kleur van de muur naar de gemeten steenkleur, in de hoogte iets verscherpt (de schuine blik smeert daar uit) */
+export function fotoLicht(st, muur, doel) {
+  const { d, w, h } = st, uit = new Uint8ClampedArray(d.length), f = muur.map((v, i) => Math.min(4, doel[i] / Math.max(12, v))), W5 = 3;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4; for (let c = 0; c < 3; c++) { let s = 0, n = 0; for (let q = Math.max(0, y - W5); q <= Math.min(h - 1, y + W5); q++) { s += d[(q * w + x) * 4 + c]; n++; } const v = d[o + c]; uit[o + c] = (v + (v - s / n) * .9) * f[c]; } uit[o + 3] = 255; }
+  return uit;
+}
