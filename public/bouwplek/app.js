@@ -10,9 +10,9 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798228614';
-import { vindAutos } from './auto.js?v=1798228614';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798228614';
+import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798228807';
+import { vindAutos } from './auto.js?v=1798228807';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798228807';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -193,7 +193,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798228614')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798228807')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -792,7 +792,7 @@ function erfgrenzen(bezet) {
   return uit;
 }
 /* Struiken: alles tussen 0,45 en 2,4 m dat groen is of volgens de topografie beplanting is */
-const STRUIK = (() => { const g = boomGeo(0, 77, 9), p = g.attributes.position, P = [], N = [], T = [], C = [], n = g.attributes.normal, u = g.attributes.uv, c = g.attributes.color, I = g.index.array; for (let i = 36 * 0; i < I.length; i++) { const v = I[i]; if (v < 24) continue; P.push(p.getX(v) * 1.15, Math.max(-.05, (p.getY(v) - .28) * 1.35), p.getZ(v) * 1.15); N.push(n.getX(v), n.getY(v), n.getZ(v)); T.push(u.getX(v), u.getY(v)); C.push(c.getX(v), c.getY(v), c.getZ(v)); } return maakGeo(P, N, { uv: [T, 2], color: [C, 3], aK: [P.slice(), 3] }); })();
+const STRUIK = (() => { const g = boomGeo(0, 77, 15), p = g.attributes.position, P = [], N = [], T = [], C = [], n = g.attributes.normal, u = g.attributes.uv, c = g.attributes.color, I = g.index.array; for (let i = 36 * 0; i < I.length; i++) { const v = I[i]; if (v < 24) continue; const kern = v < 264 ? .62 : 1.15; P.push(p.getX(v) * kern, Math.max(-.05, (p.getY(v) - .28) * (v < 264 ? 1.05 : 1.35)), p.getZ(v) * kern); N.push(n.getX(v), n.getY(v), n.getZ(v)); T.push(u.getX(v), u.getY(v)); C.push(c.getX(v), c.getY(v), c.getZ(v)); } return maakGeo(P, N, { uv: [T, 2], color: [C, 3], aK: [P.slice(), 3] }); })();
 function bouwStruiken(bezet) {
   const { R, n } = W, f = W.df, weg = masker([...W.bgt.wegdeel, ...W.bgt.waterdeel, ...W.bgt.overbruggingsdeel, ...W.bgt.overigbouwwerk].flatMap(polygonen).map(pg => pg.map(lok)), n, R), plant = masker(W.bgt.begroeidterreindeel.filter(q => /struik|heester|houtwal|bosplantsoen/i.test(q.properties.fysiek_voorkomen + ' ' + (q.properties.plus_fysiek_voorkomen || ''))).flatMap(polygonen).map(pg => pg.map(lok)), n, R), r = rnd(21), l = [], st = 1.05;
   for (let y = -R + .6; y < R; y += st) for (let x = -R + .6; x < R; x += st) { if (inMasker(weg, x, y) || bezet(x, y)) continue; let pand = false; for (const [a, b] of [[0, 0], [1.1, 0], [-1.1, 0], [0, 1.1], [0, -1.1]]) if (inMasker(W.pandAlles, x + a, y + b)) { pand = true; break; } if (pand) continue; const pl = inMasker(plant, x, y), hs = [[-.27, -.27], [.27, -.27], [-.27, .27], [.27, .27]].map(([a, b]) => topOp(x + a, y + b)), g = hs.filter(h => h > .4 && h < 2.4), hoog = hs.some(h => h >= 2.4); let h = g.length > 1 ? Math.max(...g) : 0; if (h && !pl) { const q = groenOp(x, y); if (q === null ? true : q < .11) h = 0; } if (!h && pl && !hoog && r() < .7) h = .55 + r() * .45; if (h) l.push([x + (r() - .5) * .5, y + (r() - .5) * .5, h * (.92 + r() * .16)]); }
