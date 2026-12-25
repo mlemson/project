@@ -20,6 +20,7 @@ button{cursor:pointer}
 .btn:hover{border-color:var(--ink)}
 .btn.p{background:var(--ink);color:#fff;border-color:var(--ink)}
 .btn:disabled{opacity:.45;cursor:default}
+#iG{display:flex;flex-wrap:wrap;gap:8px;align-items:center}#iG[hidden]{display:none}.staal{width:44px;height:44px;border-radius:6px;border:1px solid var(--line);cursor:pointer}.staal[aria-pressed=true]{outline:3px solid var(--ink);outline-offset:2px}
 .row{display:flex;gap:8px;flex-wrap:wrap}.row>.btn{flex:1 1 130px}
 
 #top{position:fixed;z-index:5;top:calc(12px + var(--safe-t));left:12px;width:min(400px,calc(100% - 24px))}
@@ -171,7 +172,7 @@ body.loopt #top,body.loopt #dock,body.loopt #stat,body.loopt #komp{display:none}
    <h3>Delen</h3>
    <button class="btn" id="deel" style="width:100%">Kopieer link naar deze plek</button>
   </div>
-  <div data-p="info" hidden><h2 id="iT"></h2><canvas id="iF" hidden style="display:block;width:100%;border-radius:6px"></canvas><p id="iFt" hidden style="margin:6px 0 12px"></p><dl id="iD"></dl><p id="iN"></p><div class="row" id="iK" style="margin-top:12px"></div></div>
+  <div data-p="info" hidden><h2 id="iT"></h2><canvas id="iF" hidden style="display:block;width:100%;border-radius:6px"></canvas><p id="iFt" hidden style="margin:6px 0 12px"></p><dl id="iD"></dl><p id="iGt" hidden style="margin:14px 0 6px;font-weight:600">Gevelkleur</p><div id="iG" hidden></div><p id="iN"></p><div class="row" id="iK" style="margin-top:12px"></div></div>
  </div>
  <div id="tabs" role="tablist">
   <button role="tab" data-t="plek"><svg class="i"><path d="M10 18s6-5.500 6-10a6 6 0 0 0-12 0c0 4.500 6 10 6 10z"/><circle cx="10" cy="8" r="2"/></svg>Omgeving</button>
@@ -187,6 +188,6 @@ body.loopt #top,body.loopt #dock,body.loopt #stat,body.loopt #komp{display:none}
 <div id="gf" role="dialog" aria-label="Gevelfoto plaatsen" hidden><p id="gfT"></p><div><canvas id="gfC"></canvas></div><div class="row"><button class="btn" id="gfX">Annuleer</button><button class="btn p" id="gfOk">Zet op de gevel</button></div></div>
 <div id="toast" role="alert" hidden></div>
 
-<script type="module" src="app.js?v=1798231138"></script>
+<script type="module" src="app.js?v=1798231629"></script>
 </body>
 </html>
