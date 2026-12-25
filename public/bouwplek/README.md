@@ -40,3 +40,6 @@ Hoogtes: hekken, muurtjes, hagen en overkappingen krijgen de hoogte uit de AHN-m
 - **Straatmeubilair**: abri's, bankjes, bakken, kasten, borden, brievenbussen en fietsenrekken uit de BGT, aangevuld met OpenStreetMap.
 - **Avond**: lantaarns en verlichte ramen; welke ramen branden is verzonnen.
 - **Bomen volgens het seizoen**: tab Zon, standaard uit.
+- **Zonnepanelen, dakramen en lichtkoepels**: herkend op de luchtfoto's van de laatste drie jaar met een klein eigen netwerk (`dak.js`), daarna als echte panelen op het dakvlak gelegd. Rekent in aparte workers.
+- **Pannenkleur**: gemeten op de zonkant van het dak, naast de panelen.
+- **Lichte gevels**: elke muur wordt vergeleken met muren die in hetzelfde jaar dezelfde kant op staan. Staat een huis bijna recht onder het vliegtuig, dan is de kleur niet te zien; kies hem dan zelf in het infopaneel (bewaard in de browser). Gemelde kleuren voor iedereen staan in `BEKEND` in `app.js`.
