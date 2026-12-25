@@ -3,23 +3,16 @@
 export const CAMHOOGTE = 2.35;
 const RAD = Math.PI / 180;
 
-export async function zoekPanoramas([la0, lo0, la1, lo1], max = 1500) {
-  const uit = []; let u = `https://api.panoramax.xyz/api/search?limit=500&bbox=${lo0},${la0},${lo1},${la1}`;
-  for (let i = 0; u && i < 6 && uit.length < max; i++) {
-    const r = await fetch(u); if (!r.ok) throw new Error('straatfoto ' + r.status); const j = await r.json();
-    for (const f of j.features || []) {
-      const p = f.properties, fov = p['pers:interior_orientation']?.field_of_view; if (fov !== 360 || p['view:azimuth'] == null) continue;
-      uit.push({ id: f.id, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], az: p['view:azimuth'], pitch: p['pers:pitch'] || 0, roll: p['pers:roll'] || 0, nauw: p['quality:horizontal_accuracy'] ?? null, datum: p.datetime, door: p['geovisio:producer'] || f.providers?.[0]?.name || '', kunst: p.exif?.['Exif.Image.Artist'] || '', sd: f.assets.sd?.href, hd: f.assets.hd?.href, lic: p.license });
-    }
-    u = (j.links || []).find(l => l.rel === 'next')?.href;
-  }
-  return uit;
+/* De Nederlandse Panoramax-server; de centrale catalogus (api.panoramax.xyz) is te traag en valt geregeld uit */
+export async function zoekPanoramas([la0, lo0, la1, lo1], max = 1000, sinds = '2025-01-01') {
+  const r = await fetch(`https://nl.panoramax.xyz/api/search?limit=${max}&bbox=${lo0},${la0},${lo1},${la1}&datetime=${sinds}T00:00:00Z/..`, { signal: AbortSignal.timeout(12000) }); if (!r.ok) throw new Error('straatfoto ' + r.status);
+  return ((await r.json()).features || []).filter(f => f.properties['pers:interior_orientation']?.field_of_view === 360 && f.properties['view:azimuth'] != null).map(f => { const p = f.properties; return { id: f.id, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], az: p['view:azimuth'], nauw: p['quality:horizontal_accuracy'] ?? null, datum: p.datetime, door: p['geovisio:producer'] || f.providers?.[0]?.name || '', kunst: p.exif?.['Exif.Image.Artist'] || '', sd: f.assets.sd?.href, hd: f.assets.hd?.href }; });
 }
 /* Alleen professionele opnames met precieze plaatsbepaling zijn goed genoeg om op een gevel te leggen */
 export const precies = p => /city of|gemeente|cyclomedia/i.test(p.kunst + ' ' + p.door) || (p.nauw != null && p.nauw <= .6);
 
 export async function leesFoto(p, breed = 4096) {
-  const b = await (await fetch(breed > 2048 ? p.hd : p.sd)).blob(), im = await createImageBitmap(b), w = Math.min(breed, im.width), h = w / 2, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const r = await fetch(breed > 2048 ? p.hd : p.sd, { signal: AbortSignal.timeout(25000) }); if (!r.ok) throw new Error('foto ' + r.status); const b = await r.blob(), im = await createImageBitmap(b), w = Math.min(breed, im.width), h = w / 2, c = document.createElement('canvas'); c.width = w; c.height = h;
   const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h); im.close?.(); return { d: g.getImageData(0, 0, w, h).data, w, h };
 }
 /* Beste opnames voor een gevel a->b (meters, oost/noord), zijde n = naar buiten */
