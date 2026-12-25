@@ -10,7 +10,7 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten } from './gevels.js?v=1798213063';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten } from './gevels.js?v=1798213166';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -188,7 +188,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798213063')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798213166')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -772,8 +772,8 @@ function bouwBomen() {
 }
 /* Perceelgrenzen: dikke lijnen die over het maaiveld lopen, met een laag schermpje zodat ze ook bij hoogteverschil zichtbaar blijven */
 const lijnMat = (k, d, o, diep) => { const m = new LineMaterial({ color: k, linewidth: d, transparent: true, opacity: o, depthTest: diep, depthWrite: false }); m.resolution.set(innerWidth, innerHeight); return m; };
-M.pRand = lijnMat('#ffffff', 7, .95, true); M.pLijn = lijnMat('#e0301e', 3.6, 1, true); M.pDoor = lijnMat('#e0301e', 2.2, .42, false); M.pKies = lijnMat('#0b57d0', 6, 1, false);
-M.scherm = new THREE.MeshBasicMaterial({ color: '#e0301e', transparent: true, opacity: .26, side: THREE.DoubleSide, depthWrite: false }); M.schermKies = new THREE.MeshBasicMaterial({ color: '#0b57d0', transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false });
+M.pRand = lijnMat('#ffffff', 3.6, .5, true); M.pLijn = lijnMat('#d8452f', 1.9, .9, true); M.pDoor = lijnMat('#d8452f', 1.2, .2, false); M.pKies = lijnMat('#0b57d0', 6, 1, false);
+M.scherm = new THREE.MeshBasicMaterial({ color: '#d8452f', transparent: true, opacity: .13, side: THREE.DoubleSide, depthWrite: false }); M.schermKies = new THREE.MeshBasicMaterial({ color: '#0b57d0', transparent: true, opacity: .3, side: THREE.DoubleSide, depthWrite: false });
 function langsGrond(ringen, stap = 1.5) {        // lijnstukken over het maaiveld, binnen het gebied
   const P = [], R = W.R; for (const q of ringen) for (let i = 0; i < q.length - 1; i++) { const s = Math.max(1, Math.ceil(Math.hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1]) / stap)); for (let k = 0; k < s; k++) { const u = [k / s, (k + 1) / s].map(t => [q[i][0] + (q[i + 1][0] - q[i][0]) * t, q[i][1] + (q[i + 1][1] - q[i][1]) * t]); if (u.some(e => Math.abs(e[0]) > R || Math.abs(e[1]) > R)) continue; for (const e of u) P.push(e[0], W.hoogteRD(...e) - W.nul + .34, -e[1]); } } return P;
 }
@@ -789,7 +789,7 @@ async function bouwPerceel() {
   try {
     const j = await haal(url(API.kad, { service: 'WFS', version: '2.0.0', request: 'GetFeature', typeNames: 'kadastralekaart:Perceel', outputFormat: 'application/json', srsName: 'EPSG:28992', count: 1000, bbox: [W.cx - R, W.cy - R, W.cx + R, W.cy + R].join() })); if (gen !== S.gen) return;
     const P = langsGrond(j.features.flatMap(f => polygonen(f).flat().map(lok))), G = W.G.perceel; if (!P.length) return;
-    G.add(dikkeLijn(P, M.pDoor, 5), dikkeLijn(P, M.pRand, 6), dikkeLijn(P, M.pLijn, 7), schermpje(P, .7, M.scherm));
+    G.add(dikkeLijn(P, M.pDoor, 5), dikkeLijn(P, M.pRand, 6), dikkeLijn(P, M.pLijn, 7), schermpje(P, .45, M.scherm));
     const nrs = j.features.map(f => f.properties).filter(p => p.perceelnummerPlaatscoordinaatX).map(p => ({ t: `${p.sectie} ${p.perceelnummer}`, x: p.perceelnummerPlaatscoordinaatX - W.cx, y: p.perceelnummerPlaatscoordinaatY - W.cy, h: clamp(Math.sqrt(p.kadastraleGrootteWaarde || 100) * .09, .9, 3) })).filter(p => Math.abs(p.x) < R && Math.abs(p.y) < R).sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y)).slice(0, TOUCH ? 150 : 400); for (const p of nrs) G.add(naambord(p.t, p.x, p.y, p.h)); teken();
   } catch (e) { W.perceelBezig = false; console.warn(e); toast('De perceelgrenzen konden niet worden geladen. Probeer het zo nog eens.'); }
 }
@@ -877,7 +877,7 @@ function stijl() {
   for (const o of W.G.pand.children) { o.material = S.stijl === 'kad' ? M.maqGlas : S.stijl === 'fun' ? M.functie : maq ? M.maq : M[o.userData.soort]; o.castShadow = S.stijl !== 'kad'; }
   for (const o of W.G.water.children) o.material = o.userData.soort === 'water' ? (maq ? M.waterMaq : M.water) : (maq ? M.maq : M.dak);
   for (const o of [...W.G.straat.children, ...W.G.spoor.children]) o.material = maq ? M.maq : o.userData.eigen || M.paal;
-  const b = $('lBomen').checked; W.G.boom.visible = b && !maq; W.G.boomMaq.visible = b && (S.stijl === 'maq' || S.stijl === 'fun'); W.G.zaak.visible = !maq && $('lPand').checked; legenda(); W.G.straat.visible = $('lStraat').checked && S.stijl !== 'kad'; W.G.pand.visible = $('lPand').checked; W.G.perceel.visible = kadAan(); if (kadAan() && !W.perceelBezig && W.dtm) bouwPerceel(); W.G.foto.visible = !maq && $('lFoto').checked && $('lPand').checked;
+  const b = $('lBomen').checked; W.G.boom.visible = b && !maq; W.G.boomMaq.visible = b && (S.stijl === 'maq' || S.stijl === 'fun'); W.G.zaak.visible = !maq && $('lPand').checked; legenda(); W.G.straat.visible = $('lStraat').checked && S.stijl !== 'kad'; W.G.pand.visible = $('lPand').checked; W.G.perceel.visible = kadAan(); { const k = S.stijl === 'kad'; M.pLijn.linewidth = k ? 2.6 : 1.9; M.pRand.linewidth = k ? 4.6 : 3.6; } if (kadAan() && !W.perceelBezig && W.dtm) bouwPerceel(); W.G.foto.visible = !maq && $('lFoto').checked && $('lPand').checked;
   W.G.ver.visible = S.loop; for (const o of W.G.ver.children) o.material = maq ? M.verMaq : M.ver;
   for (const k of $('stijl').children) k.setAttribute('aria-pressed', k.dataset.v === S.stijl); teken();
 }
