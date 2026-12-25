@@ -54,7 +54,8 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 .f input[type=number],.f input[type=date],.f select{grid-column:2/4;height:42px;border:1px solid var(--line);border-radius:6px;padding:0 10px;font-size:16px;width:100%;background:var(--paper)}
 input[type=range]{width:100%;accent-color:var(--ink);height:32px}
 .seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
-.seg button{flex:1;min-height:44px;border:0;background:var(--paper);font-weight:600;font-size:14px}
+.seg button{flex:1 1 auto;min-height:44px;border:0;background:var(--paper);font-weight:600;font-size:13.5px;padding:0 4px}
+#leg{display:grid;grid-template-columns:1fr 1fr;gap:4px 12px;margin-top:12px;font-size:14px}#leg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:8px;vertical-align:-1px}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button[aria-pressed=true]{background:var(--ink);color:#fff}
 .chk{display:flex;align-items:center;gap:10px;min-height:42px}
@@ -118,7 +119,8 @@ body.loopt #top,body.loopt #dock,body.loopt #stat,body.loopt #komp{display:none}
  <div id="panel">
   <div data-p="plek">
    <h2 id="naam">Omgeving</h2>
-   <div class="seg" id="stijl"><button data-v="echt" aria-pressed="true">Realistisch</button><button data-v="maq" aria-pressed="false">Maquette</button><button data-v="kad" aria-pressed="false">Kadaster</button></div>
+   <div class="seg" id="stijl"><button data-v="echt" aria-pressed="true">Realistisch</button><button data-v="maq" aria-pressed="false">Maquette</button><button data-v="kad" aria-pressed="false">Kadaster</button><button data-v="fun" aria-pressed="false">Functies</button></div>
+   <div id="leg" hidden></div>
    <div class="f" style="margin-top:10px"><label for="straal">Afstand rondom</label><input id="straal" type="range" min="50" max="500" step="25"><output id="straalO"></output></div>
    <button class="btn p" id="herlaad" style="width:100%" hidden>Gebied opnieuw laden</button>
    <div class="cols">
@@ -182,6 +184,6 @@ body.loopt #top,body.loopt #dock,body.loopt #stat,body.loopt #komp{display:none}
 <div id="gf" role="dialog" aria-label="Gevelfoto plaatsen" hidden><p id="gfT"></p><div><canvas id="gfC"></canvas></div><div class="row"><button class="btn" id="gfX">Annuleer</button><button class="btn p" id="gfOk">Zet op de gevel</button></div></div>
 <div id="toast" role="alert" hidden></div>
 
-<script type="module" src="app.js?v=1798212260"></script>
+<script type="module" src="app.js?v=1798212699"></script>
 </body>
 </html>
