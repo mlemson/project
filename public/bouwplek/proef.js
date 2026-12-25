@@ -1,5 +1,17 @@
 /* Hulpweergave zonder videokaart, alleen voor controle (open de site met ?proef). Tekent de scène met de processor. */
 import * as THREE from 'three';
+const fr = v => v - Math.floor(v), h21 = (x, y) => { x = fr(x * 123.34); y = fr(y * 456.21); const d = x * (x + 45.32) + y * (y + 45.32); return fr((x + d) * (y + d)); };
+/* vereenvoudigde kopie van de gevelshader in app.js; geeft [r,g,b] (lineair) of null voor kale steen */
+function gevelpunt(u, v, len, eave, base, code, seed, dicht) {
+  const st = code % 10, era = Math.floor(code / 10); let voor = dicht > 19; if (voor) dicht -= 20; let winkel = dicht > 5; if (winkel) dicht -= 10; if (st > 4) return null;
+  const H = Math.max(eave, 2.4), lagen = Math.max(1, Math.floor(H / (st === 2 ? 3.2 : era < 1 ? 3.15 : 2.75) + .3)), lh = H / lagen, laag = Math.floor(v / lh), y = v - laag * lh, vak = st === 2 ? 3 : st === 4 ? 5 : era < 1.5 ? 2.05 : era < 2.5 ? 3 : 2.6, nv = Math.max(1, Math.floor(len / vak + .25)), vb = len / nv, vi = Math.floor(Math.min(nv - 1, Math.max(0, u / vb))), x = u - (vi + .5) * vb, r = h21(vi + seed * 91, laag + seed * 17), r2 = h21(Math.floor(seed * 50), laag * 5 + 2), r3 = h21(vi * 3 + seed * 13, 7);
+  let ok = len > 1.5 && v > 0 && v < eave && laag * lh >= base - .4 && r < dicht && (laag + 1) * lh <= eave + .05, hw, y0, y1 = Math.min(lh - .32, 2.35), deur = false;
+  if (era < 1.5) { hw = Math.min(vb * .5 - .3, .52 + .1 * r2); y0 = .72; y1 = Math.min(lh - .3, 2.55); } else if (era < 2.5) { hw = Math.min(vb * .5 - .28, .85 + .35 * r2); y0 = .95; } else if (era < 3.5) { hw = Math.min(vb * .5 - .3, .6 + .25 * r2); y0 = .9; } else { hw = Math.min(vb * .5 - .3, .5 + .4 * r2); y0 = r2 > .5 ? .12 : .8; y1 = Math.min(lh - .25, 2.5); }
+  if (st === 1 && laag === 0) { const dv = Math.floor(seed * nv), dr = voor ? vi === dv || (nv > 5 && (vi - dv) % 3 === 0) : vi === dv; if (dr) { hw = .48; y0 = 0; y1 = Math.min(lh - .25, era < 1.5 ? 2.65 : 2.3); deur = true; ok = len > 1.5 && v > 0 && dicht > .2; } else { hw = Math.min(vb * .5 - .2, era < 1.5 ? .75 : 1.25); y0 = voor ? .55 : .12; y1 = Math.min(lh - .28, era < 1.5 ? 2.65 : 2.35); } }
+  if (st === 0) { hw = Math.min(vb * .5 - .2, 1.15); y0 = 0; y1 = Math.min(2.15, eave - .15); deur = true; ok = len > 2.4 && len < 5.5 && v > 0 && vi === Math.floor(seed * nv) && dicht > .1; }
+  if (winkel && laag === 0) { hw = vb * .5 - .13; y0 = .3; y1 = Math.min(lh - .3, 2.75); deur = false; ok = len > 1.7 && v > 0; } if (st === 3) { hw = Math.min(vb * .5 - .5, .6); y0 = lh * .12; y1 = lh * .9; } if (st === 2 && !(winkel && laag === 0)) { hw = vb * .5 - .22; y0 = laag === 0 ? .25 : .8; y1 = lh - .38; } if (st === 4) { hw = vb * .5 - .5; if (laag === 0 && r3 > .55) { y0 = 0; y1 = Math.min(3.6, eave - .6); deur = true; } else { y0 = lh - 1.3; y1 = lh - .55; } }
+  if (!ok || hw < .2 || y1 < y0 + .3 || Math.abs(x) > hw || y < y0 || y > y1) return null; const k = .08; if (Math.abs(x) > hw - k || y < y0 + k || y > y1 - k) return era > 3.5 || st === 2 ? [.12, .13, .14] : [.78, .77, .74]; return deur ? (seed < .5 ? [.04, .1, .09] : [.2, .05, .04]) : [.04, .05, .06];
+}
 export function proefRenderer(canvas) {
   const r = { proef: true, shadowMap: {}, info: { render: {} }, capabilities: { maxTextureSize: 4096, getMaxAnisotropy: () => 1 }, setPixelRatio() {}, getPixelRatio: () => 1, compile() {}, render() {},
     setSize(w, h) { if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } }, setAnimationLoop(f) { const s = t => { f(t); setTimeout(() => s(performance.now()), 200); }; s(performance.now()); } };
@@ -7,7 +19,7 @@ export function proefRenderer(canvas) {
   r.beeld = (scene, camera, zon) => {
     const W = canvas.width, H = canvas.height, g = canvas.getContext('2d'), out = g.createImageData(W, H), D = out.data, Z = new Float32Array(W * H).fill(1e9); for (let i = 0; i < W * H; i++) { D[i * 4] = 196; D[i * 4 + 1] = 214; D[i * 4 + 2] = 226; D[i * 4 + 3] = 255; }
     scene.updateMatrixWorld(true); camera.updateMatrixWorld(true); const VP = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); let tel = 0;
-    const lijnen = [], teken = (geo, mat, MW, tint) => {
+    const lijnen = [], teken = (geo, mat, MW, tint) => { const aW = geo.attributes.aW, aS = geo.attributes.aS;
       const P = geo.attributes.position, I = geo.index?.array, U = geo.attributes.uv, C = mat.vertexColors && geo.attributes.color, n = I ? I.length : P.count, T = pix(mat.map), M = new THREE.Matrix4().multiplyMatrices(VP, MW).elements, w = MW.elements, X = new Float32Array(P.count), Y = new Float32Array(P.count), Q = new Float32Array(P.count), k = mat.color || { r: 1, g: 1, b: 1 }, tr = tint || { r: 1, g: 1, b: 1 };
       for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), q = M[3] * x + M[7] * y + M[11] * z + M[15]; Q[i] = q; X[i] = ((M[0] * x + M[4] * y + M[8] * z + M[12]) / q * .5 + .5) * W; Y[i] = (.5 - (M[1] * x + M[5] * y + M[9] * z + M[13]) / q * .5) * H; }
       const a = new THREE.Vector3(), b = new THREE.Vector3(), c = new THREE.Vector3(), op = mat.transparent ? mat.opacity : 1;
@@ -18,6 +30,7 @@ export function proefRenderer(canvas) {
         for (let y = ay; y <= by; y++) for (let x = ax; x <= bx; x++) {
           const e1 = ((x + .5 - x0) * (y2 - y0) - (x2 - x0) * (y + .5 - y0)) / ar, e2 = ((x1 - x0) * (y + .5 - y0) - (x + .5 - x0) * (y1 - y0)) / ar, e0 = 1 - e1 - e2; if (e0 < 0 || e1 < 0 || e2 < 0) continue; const q = e0 * q0 + e1 * q1 + e2 * q2, z = 1 / q, p = y * W + x; if (z >= Z[p] && mat.depthTest !== false) continue; let rr = R, gg = G, bb = B;
           if (T && U) { const u = (e0 * U.getX(i) * q0 + e1 * U.getX(j) * q1 + e2 * U.getX(l) * q2) * z, v = 1 - (e0 * U.getY(i) * q0 + e1 * U.getY(j) * q1 + e2 * U.getY(l) * q2) * z, o = (Math.min(T.h - 1, Math.max(0, v * T.h | 0)) * T.w + Math.min(T.w - 1, Math.max(0, u * T.w | 0))) * 4; if (mat.alphaTest && T.d[o + 3] < 90) continue; rr = Math.min(255, T.d[o] * R / 255 * 1.15); gg = Math.min(255, T.d[o + 1] * G / 255 * 1.15); bb = Math.min(255, T.d[o + 2] * B / 255 * 1.15); }
+          if (aW && mat.vertexColors) { const u = (e0 * aW.getX(i) * q0 + e1 * aW.getX(j) * q1 + e2 * aW.getX(l) * q2) * z, v = (e0 * aW.getY(i) * q0 + e1 * aW.getY(j) * q1 + e2 * aW.getY(l) * q2) * z, c = gevelpunt(u, v, aW.getZ(i), aW.getW(i), aS.getX(i), Math.round(aS.getY(i)), aS.getZ(i), aS.getW(i)); if (c) { rr = s(c[0]); gg = s(c[1]); bb = s(c[2]); } else { const f = .92 + .16 * h21(Math.floor(u / .22), Math.floor(v / .065)); rr *= f; gg *= f; bb *= f; } }
           const o = p * 4; D[o] += (rr - D[o]) * op; D[o + 1] += (gg - D[o + 1]) * op; D[o + 2] += (bb - D[o + 2]) * op; if (op === 1) Z[p] = z;
         }
       }
