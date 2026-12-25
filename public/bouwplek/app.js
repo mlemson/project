@@ -10,7 +10,7 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten } from './gevels.js?v=1798214371';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten } from './gevels.js?v=1798214929';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -191,7 +191,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798214371')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798214929')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -470,7 +470,7 @@ async function laad(cx, cy, naam) {
   for (const k in W) delete W[k];
   const step = R <= 250 ? (TOUCH ? 1.25 : 1) : 2, n = Math.round(2 * R / step);
   Object.assign(W, { cx, cy, R, naam, n, step, panden: [], batches: [], verborgen, ontwerp, G: {} });
-  for (const k of ['grond', 'pand', 'boom', 'boomMaq', 'straat', 'perceel', 'water', 'kies', 'meet', 'ver', 'foto', 'zaak', 'spoor']) { W.G[k] = new THREE.Group(); wereld.add(W.G[k]); }
+  for (const k of ['grond', 'pand', 'boom', 'boomMaq', 'straat', 'perceel', 'water', 'kies', 'meet', 'ver', 'foto', 'zaak', 'spoor']) { W.G[k] = new THREE.Group(); W.G[k].name = k; wereld.add(W.G[k]); }
   W.wgs = rdNaarWgs(cx, cy); $('naam').textContent = naam || 'Gekozen plek'; $('herlaad').hidden = true;
   $('dock').classList.toggle('dicht', innerWidth <= 800);
   history.replaceState(null, '', `#rd=${cx.toFixed(1)},${cy.toFixed(1)}&r=${R}&n=${encodeURIComponent(naam || '')}`);
@@ -1125,6 +1125,6 @@ tab('plek'); maat(); W.wgs = [52.31, 6.52]; zetZon();
 if (renderer.proef) addEventListener('keydown', e => {          // alleen controleweergave
   const doel = { 6: 'winkel', 7: 'kerk', 8: 'station', 9: 'flat', 0: 'horeca' }[e.key], gp = doel && W.panden.filter(p => p.soort === doel && p.voor).sort((a, b) => (b.zaken.length > 0) - (a.zaken.length > 0) || Math.hypot(...a.mid) - Math.hypot(...b.mid))[0]; if (gp) { const g = gp.voor, d = Math.max(16, g.len * 1.1), mx = (g.a[0] + g.b[0]) / 2, my = (g.a[1] + g.b[1]) / 2; camera.position.set(mx + g.n[0] * d + g.n[1] * d * .5, g.z0 + (doel === 'winkel' || doel === 'horeca' ? 3.4 : 12), -(my + g.n[1] * d - g.n[0] * d * .5)); ctl.target.set(mx, g.z0 + 4, -my); ctl.update(); $('dock').hidden = true; camera.clearViewOffset(); renderer.beeld(scene, camera, W.zonv.clone().normalize()); }
   if (e.key === 'n') { $('stat').hidden = false; $('stat').style.cssText = 'width:820px;font-size:12px'; $('stat').textContent = W.panden.filter(p => !/woning|bijgebouw|overig/.test(p.soort)).map(p => `${p.osm?.name || p.zaken.map(z => z.naam).filter(Boolean).slice(0, 2).join('+') || '-'}: ${p.soort} (${p.bron}, ${p.at.oorspronkelijkbouwjaar})`).join(' | ').slice(0, 5200); }
-  const z = { 1: [.9, 1.1, 1.2], 2: [.25, .16, .32], 3: [-.2, .1, .25], 4: [.02, 2.2, .3] }[e.key]; if (z) { const d = W.R; camera.position.set(z[0] * d, z[1] * d, z[2] * d); ctl.target.set(0, 4, 0); ctl.update(); } if (z || e.key === 'p') { $('dock').hidden = true; camera.clearViewOffset(); camera.updateProjectionMatrix(); renderer.beeld(scene, camera, W.zonv.clone().normalize()); } if (e.key === 'k') { $('stat').hidden = false; $('stat').style.width = '600px'; $('stat').textContent = klok.join(' | '); }
+  const z = { 1: [.9, 1.1, 1.2], 2: [.25, .16, .32], 3: [-.2, .1, .25], 4: [.02, 2.2, .3] }[e.key]; if (z) { const d = W.R; camera.position.set(z[0] * d, z[1] * d, z[2] * d); ctl.target.set(0, 4, 0); ctl.update(); } if (e.key === 'z') renderer.zoekDubbel = !renderer.zoekDubbel; if (z || e.key === 'p' || e.key === 'z') { $('dock').hidden = true; camera.clearViewOffset(); camera.updateProjectionMatrix(); renderer.beeld(scene, camera, W.zonv.clone().normalize()); if (renderer.zoekDubbel) { $('stat').hidden = false; $('stat').style.width = '600px'; $('stat').textContent = renderer.dubbel; } } if (e.key === 'k') { $('stat').hidden = false; $('stat').style.width = '600px'; $('stat').textContent = klok.join(' | '); }
 });
 window.__bouwplek = { klok, SOORT, W, S, Z, gevels, openGevelfoto, scene, camera, ctl, renderer, zetZon, stijl, laad: ga, startLoop, stopLoop, voorbeeld, exportScene, teken };

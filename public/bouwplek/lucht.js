@@ -45,3 +45,38 @@ export function strook(beeld, a, b, H, k, w, h) {
   for (let j = 0; j < h; j++) { const z = H * (1 - (j + .5) / h); for (let i = 0; i < w; i++) { const t = (i + .5) / w, X = (a[0] + (b[0] - a[0]) * t + k[0] * z + beeld.R) * s - .5, Y = (beeld.R - a[1] - (b[1] - a[1]) * t - k[1] * z) * s - .5, x0 = Math.floor(X), y0 = Math.floor(Y), o = (j * w + i) * 4; if (x0 < 0 || y0 < 0 || x0 >= n - 1 || y0 >= n - 1) continue; const fx = X - x0, fy = Y - y0, p = (y0 * n + x0) * 4; for (let c = 0; c < 3; c++) uit[o + c] = (D[p + c] * (1 - fx) + D[p + 4 + c] * fx) * (1 - fy) + (D[p + n * 4 + c] * (1 - fx) + D[p + n * 4 + 4 + c] * fx) * fy; uit[o + 3] = 255; } }
   return { d: uit, w, h };
 }
+
+/* Ramen en deuren herkennen in een rechtgetrokken strook (12 px per meter).
+   Een raam is een vlek die lichter (kozijn, vitrage) of donkerder (glas) is dan de muur en in beide richtingen kort is.
+   Geeft { ramen: [[x0, x1, y0, y1, soort]] in meters, soort 1 licht kozijn, 2 donker, 3 deur; muur: [r,g,b]; groen; zeker } */
+export const PPM = 12;
+function lijnfilter(A, w, h, len, horiz, max) {   // opening/sluiting met een lijnstuk
+  const uit = new Float32Array(A.length), tmp = new Float32Array(A.length), k = Math.max(1, len >> 1), beter = max ? Math.max : Math.min, n = horiz ? w : h, m = horiz ? h : w, s = horiz ? 1 : w, t = horiz ? w : 1;
+  const pas = (in_, out, f) => { for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { let v = in_[j * t + i * s]; const a = Math.max(0, i - k), b = Math.min(n - 1, i + k); for (let q = a; q <= b; q++) v = f(v, in_[j * t + q * s]); out[j * t + i * s] = v; } };
+  pas(A, tmp, beter); pas(tmp, uit, max ? Math.min : Math.max); return uit;
+}
+export function ramen(st, z) {
+  const { d, w, h } = st, N = w * h, L = new Float32Array(N); let gr = 0, leeg = 0;
+  for (let i = 0; i < N; i++) { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2]; if (!d[i * 4 + 3]) leeg++; L[i] = r * .35 + g * .5 + b * .15; if (g > r * 1.06 + 3 && g > b * 1.08 + 3) gr++; }
+  const uit = { ramen: [], groen: gr / N, leeg: leeg / N, zeker: 0, muur: null, licht: 0 }; if (leeg / N > .1) return uit;
+  const lh = Math.round(2.8 * PPM), lv = Math.round(2.3 * PPM), oh = lijnfilter(L, w, h, lh, true, false), ov = lijnfilter(L, w, h, Math.min(lv, h * 2), false, false), sh = lijnfilter(L, w, h, lh, true, true), sv = lijnfilter(L, w, h, Math.min(lv, h * 2), false, true);
+  const V = new Float32Array(N), T = new Uint8Array(N); let som = [];
+  for (let i = 0; i < N; i++) { const a = L[i] - Math.max(oh[i], ov[i]), b = Math.min(sh[i], sv[i]) - L[i]; V[i] = Math.max(a, b); T[i] = a >= b ? 1 : 2; }
+  // muurkleur: de meest voorkomende tint buiten de vlekken
+  som = Array.from(V).sort((a, b) => a - b); const mid = som[N >> 1], p95 = som[N * .95 | 0], dr = Math.max(11, mid * 2.2, p95 * .42), H = new Float32Array(4096), kan = []; let mb = 0;
+  for (let i = 0; i < N; i++) if (V[i] < dr * .7) { const q = (d[i * 4] >> 4) << 8 | (d[i * 4 + 1] >> 4) << 4 | d[i * 4 + 2] >> 4; H[q]++; } for (let q = 0; q < 4096; q++) if (H[q] > H[mb]) mb = q;
+  const mr = [(mb >> 8) * 16 + 8, (mb >> 4 & 15) * 16 + 8, (mb & 15) * 16 + 8], s = [0, 0, 0]; let c = 0; for (let i = 0; i < N; i++) if (V[i] < dr * .7 && Math.abs(d[i * 4] - mr[0]) < 26 && Math.abs(d[i * 4 + 1] - mr[1]) < 26 && Math.abs(d[i * 4 + 2] - mr[2]) < 26) { for (let q = 0; q < 3; q++) s[q] += d[i * 4 + q]; c++; }
+  uit.muur = s.map(v => v / Math.max(1, c)); uit.deel = c / N;
+  // samenhangende vlekken
+  const B = new Uint8Array(N), lab = new Int32Array(N); for (let i = 0; i < N; i++) B[i] = V[i] > dr ? 1 : 0; const gx = Math.round(.22 * PPM), gy = Math.round(.3 * PPM);
+  for (let y = 0; y < h; y++) { let l = -99; for (let x = 0; x < w; x++) if (B[y * w + x] === 1) { if (x - l <= gx) for (let q = l + 1; q < x; q++) B[y * w + q] = 3; l = x; } } for (let x = 0; x < w; x++) { let l = -99; for (let y = 0; y < h; y++) if (B[y * w + x]) { if (y - l <= gy) for (let q = l + 1; q < y; q++) B[q * w + x] ||= 3; l = y; } }
+  let nr = 0; const st2 = []; for (let p = 0; p < N; p++) if (B[p] && !lab[p]) { nr++; let x0 = w, x1 = 0, y0 = h, y1 = 0, n = 0, li = 0, sterk = 0; lab[p] = nr; st2.push(p); while (st2.length) { const q = st2.pop(), x = q % w, y = q / w | 0; n++; if (T[q] === 1) li++; sterk += V[q]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b, k = Y * w + X; if (X >= 0 && Y >= 0 && X < w && Y < h && B[k] && !lab[k]) { lab[k] = nr; st2.push(k); } } }
+    kan.push({ x0, x1: x1 + 1, y0, y1: y1 + 1, n, li: li / n, sterk: sterk / n }); }
+  const vaag = .08 / Math.max(z, .05), rek = Math.min(.35, vaag * .5);   // uitsmeren in de hoogte door de schuine blik
+  let R = kan.filter(k => { const b = (k.x1 - k.x0) / PPM, g = (k.y1 - k.y0) / PPM; return b > .42 && b < 4.6 && g > .45 && g < 3.2 && k.n / ((k.x1 - k.x0) * (k.y1 - k.y0)) > .48; }).map(k => ({ x0: k.x0 / PPM, x1: k.x1 / PPM, y0: (h - k.y1) / PPM + rek * .5, y1: (h - k.y0) / PPM - rek * .5, li: k.li, s: k.sterk })).filter(r => r.y1 - r.y0 > .35);
+  // zelfde bouwlaag: onder- en bovenkant gelijktrekken
+  for (const kant of ['y0', 'y1']) { const l = [...R].sort((a, b) => a[kant] - b[kant]); let i = 0; while (i < l.length) { let j = i + 1; while (j < l.length && l[j][kant] - l[j - 1][kant] < .22 && l[j][kant] - l[i][kant] < .5) j++; const m = l[(i + j - 1) >> 1][kant]; for (let q = i; q < j; q++) l[q][kant] = m; i = j; } }
+  const ruw = N / PPM / PPM, opp = R.reduce((a, r) => a + (r.x1 - r.x0) * (r.y1 - r.y0), 0) / ruw;
+  uit.ramen = R.map(r => { const b = r.x1 - r.x0, laag = r.y0 < .55; return [r.x0, r.x1, laag && b < 1.35 && r.y1 > 1.7 ? 0 : Math.max(0, r.y0), r.y1, laag && b < 1.35 && r.y1 > 1.7 && r.y1 < 2.9 ? 3 : r.li > .5 ? 1 : 2, r.s]; });
+  uit.opp = opp; uit.ruis = mid; uit.drempel = dr; uit.zeker = uit.groen > .22 ? 0 : R.length ? (opp > .035 && opp < .62 ? Math.min(1, z / .3) : 0) : (z > .22 && uit.deel > .72 ? .6 : 0); return uit;
+}
