@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="nl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Bouwplek</title>
+<meta name="description" content="Zoek een plek in Nederland, zie de echte omgeving in 3D en zet je ontwerp erin.">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--paper:#fff;--ink:#16181a;--mute:#5d646a;--line:#dfe2e4;--soft:#f2f3f3;--acc:#d8401f;--safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;overflow:hidden;background:#dfe5e8;color:var(--ink);font:15px/1.45 "Instrument Sans",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
+#gl{position:fixed;inset:0;width:100%;height:100%;display:block;touch-action:none;outline:none}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+[hidden]{display:none!important}
+.btn{min-height:44px;padding:0 16px;border:1px solid var(--line);background:var(--paper);border-radius:6px;font-weight:600;display:inline-flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.btn:hover{border-color:var(--ink)}
+.btn.p{background:var(--ink);color:#fff;border-color:var(--ink)}
+.btn:disabled{opacity:.45;cursor:default}
+.row{display:flex;gap:8px;flex-wrap:wrap}.row>.btn{flex:1 1 130px}
+
+#top{position:fixed;z-index:5;top:calc(12px + var(--safe-t));left:12px;width:min(400px,calc(100% - 24px))}
+#zoek{display:flex;background:var(--paper);border-radius:8px;box-shadow:0 1px 2px #0002,0 6px 22px #0002}
+#zoek b{align-self:center;padding-left:16px;font-weight:700;letter-spacing:-.01em}
+#q{flex:1;border:0;background:none;height:50px;padding:0 12px;font-size:16px;outline:none}
+#zoek:focus-within{box-shadow:0 0 0 2px var(--ink),0 6px 22px #0002}
+#zoek button{border:0;background:none;width:50px;display:grid;place-items:center}
+#sug{list-style:none;margin:6px 0 0;padding:6px;background:var(--paper);border-radius:8px;box-shadow:0 6px 22px #0003;max-height:46vh;overflow:auto}
+#sug button{width:100%;text-align:left;border:0;background:none;padding:11px 10px;border-radius:5px;display:flex;justify-content:space-between;gap:10px}
+#sug button:hover,#sug button.on{background:var(--soft)}
+#sug small{color:var(--mute);flex:none}#sug p{margin:10px;color:var(--mute)}
+
+#stat{position:fixed;z-index:4;top:calc(74px + var(--safe-t));left:12px;background:var(--paper);border-radius:8px;padding:12px 14px;width:236px;box-shadow:0 6px 22px #0002;font-size:14px}
+#stat div{display:flex;justify-content:space-between;gap:8px;padding:2px 0}
+#stat span:last-child{color:var(--mute);font-variant-numeric:tabular-nums;text-align:right}
+#stat .err span:last-child{color:var(--acc)}
+#bar{height:3px;background:var(--line);margin-top:8px;border-radius:2px;overflow:hidden;padding:0!important}#bar i{display:block;height:100%;width:0;background:var(--acc);transition:width .3s}
+#stat .btn{width:100%;margin-top:10px}
+
+#dock{position:fixed;z-index:6;background:var(--paper);display:flex;flex-direction:column;box-shadow:0 0 26px #0002}
+#tabs{display:flex}
+#tabs button{flex:1;border:0;background:none;min-height:56px;font-weight:600;font-size:13px;color:var(--mute);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;border-top:2px solid transparent}
+#tabs button[aria-selected=true]{color:var(--ink);border-top-color:var(--acc)}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+#panel{overflow:auto;padding:16px}
+#panel h2{font-size:19px;line-height:1.2;margin:0 0 12px;letter-spacing:-.01em}
+#panel h3{font-size:14px;margin:18px 0 8px}
+#panel p{margin:8px 0;color:var(--mute);font-size:14px}
+.f{display:grid;grid-template-columns:104px 1fr 62px;gap:10px;align-items:center;min-height:42px}
+.f output{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
+.f input[type=number],.f input[type=date],.f select{grid-column:2/4;height:42px;border:1px solid var(--line);border-radius:6px;padding:0 10px;font-size:16px;width:100%;background:var(--paper)}
+input[type=range]{width:100%;accent-color:var(--ink);height:32px}
+.seg{display:flex;border:1px solid var(--line);border-radius:6px;overflow:hidden}
+.seg button{flex:1;min-height:44px;border:0;background:var(--paper);font-weight:600;font-size:14px}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button[aria-pressed=true]{background:var(--ink);color:#fff}
+.chk{display:flex;align-items:center;gap:10px;min-height:42px}
+.chk input{width:20px;height:20px;accent-color:var(--ink);flex:none}
+.cols{display:grid;grid-template-columns:1fr 1fr;column-gap:12px}
+#drop{border:1.5px dashed #a9afb4;border-radius:8px;padding:18px;text-align:center;display:block;cursor:pointer;font-weight:600}
+#drop:hover,#drop.over{border-color:var(--ink);background:var(--soft)}
+#drop small{display:block;font-weight:400;color:var(--mute);margin-top:3px}
+#drop input{position:absolute;opacity:0;width:1px;height:1px}
+dl{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;margin:0;font-size:14px}dt{color:var(--mute)}dd{margin:0;text-align:right;overflow-wrap:anywhere}
+a{color:inherit;text-underline-offset:3px}
+
+#src{position:fixed;z-index:3;right:8px;font-size:11px;color:#222;background:#fffc;padding:3px 7px;border-radius:4px;top:calc(8px + var(--safe-t))}
+#toast{position:fixed;z-index:9;left:12px;right:12px;margin:0 auto;width:fit-content;bottom:calc(84px + var(--safe-b));background:var(--ink);color:#fff;padding:11px 16px;border-radius:7px;max-width:440px;font-size:14px;text-align:center}
+#walk{position:fixed;z-index:7;inset:0;pointer-events:none}
+#walk>*{pointer-events:auto}
+#uit{position:absolute;right:12px;top:calc(12px + var(--safe-t))}
+#hint{position:absolute;left:50%;bottom:calc(24px + var(--safe-b));transform:translateX(-50%);background:#16181ad9;color:#fff;border-radius:6px;padding:8px 14px;font-size:14px;pointer-events:none;width:max-content;max-width:88vw;text-align:center}
+#joy{position:absolute;left:22px;bottom:calc(74px + var(--safe-b));width:116px;height:116px;border-radius:50%;background:#ffffff59;border:1.5px solid #fff;touch-action:none}
+#joy i{position:absolute;left:33px;top:33px;width:50px;height:50px;border-radius:50%;background:#fff;box-shadow:0 2px 8px #0004}
+@media(hover:hover) and (pointer:fine){#joy{display:none}}
+#komp{position:fixed;z-index:3;right:14px;top:calc(38px + var(--safe-t));width:44px;height:44px;border-radius:50%;border:0;background:var(--paper);box-shadow:0 2px 10px #0003;padding:0}
+#komp svg{width:44px;height:44px;display:block}
+
+@media(max-width:800px){
+ #dock{left:0;right:0;bottom:0;padding-bottom:var(--safe-b);border-radius:12px 12px 0 0;overflow:hidden}
+ #panel{max-height:44vh;border-bottom:1px solid var(--line)}
+ #src{top:auto;bottom:calc(62px + var(--safe-b));right:6px}#komp{top:calc(76px + var(--safe-t))}
+ #zoek b{display:none}#toast{bottom:auto;top:calc(74px + var(--safe-t))}
+ .dicht #panel{display:none}
+}
+@media(min-width:801px){
+ #dock{left:12px;bottom:12px;width:400px;border-radius:8px;max-height:calc(100% - 90px);flex-direction:column-reverse;overflow:hidden}
+ #tabs{border-bottom:1px solid var(--line)}#tabs button{border-top:0;border-bottom:2px solid transparent}#tabs button[aria-selected=true]{border-bottom-color:var(--acc)}
+ #dock{flex-direction:column}#tabs{order:-1}
+ #stat{left:424px;top:12px}
+}
+body.loopt #top,body.loopt #dock,body.loopt #stat,body.loopt #komp{display:none}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+<script src="https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js"></script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+</head>
+<body>
+<canvas id="gl" tabindex="0" aria-label="3D-omgeving"></canvas>
+
+<div id="top">
+ <form id="zoek" role="search"><b>Bouwplek</b><input id="q" type="search" autocomplete="off" placeholder="Adres, plaats of postcode" aria-label="Zoek een plek in Nederland"><button aria-label="Zoeken"><svg class="i"><circle cx="9" cy="9" r="6"/><path d="M14 14l4 4"/></svg></button></form>
+ <ul id="sug" hidden></ul>
+</div>
+<div id="stat" role="status"></div>
+<button id="komp" aria-label="Kijk naar het noorden"><svg viewBox="0 0 44 44"><g id="naald"><path d="M22 7l5 15H17z" fill="#d8401f"/><path d="M22 37l5-15H17z" fill="#b9bfc3"/></g></svg></button>
+<div id="src">© Kadaster, PDOK, AHN, Beeldmateriaal.nl, 3DBAG</div>
+
+<section id="dock">
+ <div id="panel">
+  <div data-p="plek">
+   <h2 id="naam">Omgeving</h2>
+   <div class="seg" id="stijl"><button data-v="echt" aria-pressed="true">Realistisch</button><button data-v="maq" aria-pressed="false">Witte maquette</button></div>
+   <div class="f" style="margin-top:10px"><label for="straal">Afstand rondom</label><input id="straal" type="range" min="50" max="500" step="25"><output id="straalO"></output></div>
+   <button class="btn p" id="herlaad" style="width:100%" hidden>Gebied opnieuw laden</button>
+   <div class="cols">
+    <label class="chk"><input type="checkbox" id="lBomen" checked>Bomen</label>
+    <label class="chk"><input type="checkbox" id="lStraat" checked>Straatmeubilair</label>
+    <label class="chk"><input type="checkbox" id="lPerceel">Perceelgrenzen</label>
+    <label class="chk"><input type="checkbox" id="lPand" checked>Gebouwen</label>
+   </div>
+   <p>Tik op een gebouw of op de grond voor gegevens.</p>
+  </div>
+  <div data-p="ontwerp" hidden>
+   <h2>Jouw ontwerp</h2>
+   <label id="drop"><input type="file" id="file" multiple accept=".glb,.gltf,.obj,.mtl,.bin,.png,.jpg,.jpeg,.webp">Kies een 3D-model<small>GLB, GLTF of OBJ (kies MTL en texturen tegelijk mee)</small></label>
+   <div id="geenOntwerp"><p>Nog geen model bij de hand?</p><button class="btn" id="voorbeeld" style="width:100%">Zet een voorbeeldgebouw neer</button></div>
+   <div id="ontw" hidden>
+    <p id="oNaam"></p>
+    <p>Sleep het gebouw om het te verplaatsen.</p>
+    <div class="f"><label for="oRot">Draaien</label><input id="oRot" type="range" min="0" max="360" step="1"><output id="oRotO"></output></div>
+    <div class="f"><label for="oH">Hoogte</label><input id="oH" type="range" min="-5" max="5" step="0.05"><output id="oHO"></output></div>
+    <div class="f"><label for="oE">Eenheid</label><select id="oE"><option value="1">Meters</option><option value="0.01">Centimeters</option><option value="0.001">Millimeters</option><option value="0.0254">Inches</option><option value="0.3048">Voeten</option></select></div>
+    <label class="chk"><input type="checkbox" id="oZ">Model ligt op zijn kant (Z-as omhoog)</label>
+    <div class="row"><button class="btn p" id="oVrij">Maak plek vrij</button><button class="btn" id="oZoom">Bekijk</button><button class="btn" id="oWeg">Verwijder</button></div>
+   </div>
+   <div id="verb" hidden><h3><span id="verbN"></span></h3><button class="btn" id="verbT" style="width:100%">Zet alles terug</button></div>
+  </div>
+  <div data-p="zon" hidden>
+   <h2>Zon en schaduw</h2>
+   <div class="f"><label for="dag">Datum</label><input type="date" id="dag"></div>
+   <div class="row" id="dagen" style="margin:8px 0"></div>
+   <div class="f"><label for="tijd">Tijd</label><input id="tijd" type="range" min="0" max="1435" step="5"><output id="tijdO"></output></div>
+   <button class="btn" id="speel" style="width:100%">Speel de dag af</button>
+   <p id="zonI"></p>
+  </div>
+  <div data-p="meer" hidden>
+   <h2>Meten en exporteren</h2>
+   <button class="btn" id="meet" style="width:100%" aria-pressed="false">Afstand meten</button>
+   <p id="meetO">Tik twee punten aan voor afstand en hoogteverschil.</p>
+   <h3>Beeld</h3>
+   <button class="btn p" id="xPng" style="width:100%">Afbeelding opslaan (PNG)</button>
+   <h3>3D-bestand van de omgeving</h3>
+   <div class="row"><button class="btn" id="xGlb">GLB</button><button class="btn" id="xObj">OBJ</button></div>
+   <label class="chk"><input type="checkbox" id="xBoom" checked>Bomen meenemen</label>
+   <p>In meters, met het midden van de plek op nul. Ramen zijn een beeldeffect en zitten niet in het bestand.</p>
+   <h3>Delen</h3>
+   <button class="btn" id="deel" style="width:100%">Kopieer link naar deze plek</button>
+  </div>
+  <div data-p="info" hidden><h2 id="iT"></h2><dl id="iD"></dl><p id="iN"></p><div class="row" id="iK" style="margin-top:12px"></div></div>
+ </div>
+ <div id="tabs" role="tablist">
+  <button role="tab" data-t="plek"><svg class="i"><path d="M10 18s6-5.500 6-10a6 6 0 0 0-12 0c0 4.500 6 10 6 10z"/><circle cx="10" cy="8" r="2"/></svg>Omgeving</button>
+  <button role="tab" data-t="ontwerp"><svg class="i"><path d="M3 17V8l7-5 7 5v9zM8 17v-5h4v5"/></svg>Ontwerp</button>
+  <button role="tab" data-t="zon"><svg class="i"><circle cx="10" cy="10" r="3.500"/><path d="M10 2v2M10 16v2M2 10h2M16 10h2M4.300 4.300l1.500 1.500M14.200 14.200l1.500 1.500M4.300 15.700l1.500-1.500M14.200 5.800l1.500-1.500"/></svg>Zon</button>
+  <button id="loop"><svg class="i"><circle cx="10.500" cy="3.500" r="1.700"/><path d="M10 7l-1 5 3 2 1 4M9 12l-3 6M10 7l3 3 2 .5M10 7L7 8.500 6 11"/></svg>Lopen</button>
+  <button role="tab" data-t="meer"><svg class="i"><path d="M10 3v10M6 9l4 4 4-4M3 17h14"/></svg>Export</button>
+ </div>
+</section>
+
+<div id="walk" hidden><button class="btn" id="uit">Stop met lopen</button><div id="joy"><i></i></div><div id="hint"></div></div>
+<div id="toast" role="alert" hidden></div>
+
+<script type="module" src="app.js"></script>
+</body>
+</html>

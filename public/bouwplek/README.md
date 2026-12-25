@@ -1,0 +1,22 @@
+# Bouwplek
+
+Zoek een plek in Nederland, zie de echte omgeving in 3D en zet je ontwerp (GLB, GLTF of OBJ) erin.
+
+- `index.html`: opmaak en bediening
+- `app.js`: ophalen van kaartdata, opbouw van de 3D-omgeving en alle functies
+
+De site heeft geen server of sleutel nodig: alle data komt rechtstreeks in de browser binnen. Lokaal draaien: `python3 -m http.server` in deze map.
+
+## Bronnen
+
+| Onderdeel | Bron |
+|---|---|
+| Gebouwen en daken | 3DBAG (TU Delft, 3DGI), CC BY 4.0 |
+| Hoogte en bomen | AHN via PDOK |
+| Grond en daktextuur | Luchtfoto Beeldmateriaal.nl via PDOK, CC BY 4.0 |
+| Wegen, water, bruggen, lantaarnpalen, hekken | BGT via PDOK |
+| Adressen, bouwjaar, gebruik | BAG via PDOK |
+| Percelen | Kadastrale kaart via PDOK |
+| Bestemming | Ruimtelijke plannen via PDOK |
+
+Gevels (steenkleur, ramen, deuren) zijn een benadering op basis van bouwjaar, hoogte en breedte.
