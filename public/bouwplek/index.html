@@ -92,6 +92,9 @@ a{color:inherit;text-underline-offset:3px}
  #dock{flex-direction:column}#tabs{order:-1}
  #stat{left:424px;top:12px}
 }
+#gf{position:fixed;inset:0;z-index:8;background:#16181a;color:#fff;display:flex;flex-direction:column;padding:calc(12px + var(--safe-t)) 12px calc(12px + var(--safe-b));gap:10px}
+#gf p{margin:0;text-align:center}#gf>div:nth-child(2){flex:1;position:relative}#gfC{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#gf .btn{color:var(--ink)}#gf .btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
+#src{max-width:min(640px,calc(100vw - 16px))}
 body.loopt #top,body.loopt #dock,body.loopt #stat,body.loopt #komp{display:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
@@ -121,8 +124,9 @@ body.loopt #top,body.loopt #dock,body.loopt #stat,body.loopt #komp{display:none}
     <label class="chk"><input type="checkbox" id="lStraat" checked>Straatmeubilair</label>
     <label class="chk"><input type="checkbox" id="lPerceel">Perceelgrenzen</label>
     <label class="chk"><input type="checkbox" id="lPand" checked>Gebouwen</label>
+    <label class="chk"><input type="checkbox" id="lFoto" checked>Gevelfoto’s</label>
    </div>
-   <p>Tik op een gebouw of op de grond voor gegevens.</p>
+   <p>Tik op een gebouw of op de grond voor gegevens. Tik op een muur om er zelf een gevelfoto op te zetten.</p>
   </div>
   <div data-p="ontwerp" hidden>
    <h2>Jouw ontwerp</h2>
@@ -172,6 +176,7 @@ body.loopt #top,body.loopt #dock,body.loopt #stat,body.loopt #komp{display:none}
 </section>
 
 <div id="walk" hidden><button class="btn" id="uit">Stop met lopen</button><div id="joy"><i></i></div><div id="hint"></div></div>
+<div id="gf" role="dialog" aria-label="Gevelfoto plaatsen" hidden><p id="gfT"></p><div><canvas id="gfC"></canvas></div><div class="row"><button class="btn" id="gfX">Annuleer</button><button class="btn p" id="gfOk">Zet op de gevel</button></div></div>
 <div id="toast" role="alert" hidden></div>
 
 <script type="module" src="app.js"></script>
