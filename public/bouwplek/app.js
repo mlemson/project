@@ -7,7 +7,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { OBJLoader } from 'three/addons/loaders/OBJLoader.js';
 import { MTLLoader } from 'three/addons/loaders/MTLLoader.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten } from './gevels.js';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten } from './gevels.js?v=1798209962';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -154,7 +154,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798209962')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -382,8 +382,8 @@ function voegSamen(gs) {
 }
 
 /* ============ 4. Plek laden ============ */
-const stat = {};
-function meld(k, t, fout) { stat[k] = [t, fout]; tekenStat(); }
+const stat = {}, klok = []; let t0 = 0;
+function meld(k, t, fout) { stat[k] = [t, fout]; klok.push(`${((performance.now() - t0) / 1000).toFixed(1)}s ${k}: ${t}`); tekenStat(); }
 function tekenStat() {
   const el = $('stat'), rij = Object.entries(stat); el.replaceChildren();
   for (const [k, [t, f]] of rij) { const d = document.createElement('div'), a = document.createElement('span'), b = document.createElement('span'); a.textContent = k; b.textContent = t; if (f) d.className = 'err'; d.append(a, b); el.append(d); }
@@ -394,7 +394,7 @@ function tekenStat() {
 function ruimOp(o) { o.traverse(c => { if (!c.userData.deelGeo) c.geometry?.dispose(); c.dispose?.(); }); o.removeFromParent(); }
 
 async function laad(cx, cy, naam) {
-  const gen = ++S.gen, nog = () => gen === S.gen, R = S.straal, bb = [cx - R, cy - R, cx + R, cy + R], verhuisd = W.cx !== cx || W.cy !== cy;
+  t0 = performance.now(); klok.length = 0; const gen = ++S.gen, nog = () => gen === S.gen, R = S.straal, bb = [cx - R, cy - R, cx + R, cy + R], verhuisd = W.cx !== cx || W.cy !== cy;
   while (wereld.children.length) ruimOp(wereld.children[0]);
   for (const t of [W.fotoTex, W.kaartTex, W.aoTex, W.verTex, W.gevelTex]) t?.dispose();
   const ontwerp = W.ontwerp, verborgen = verhuisd ? new Set() : W.verborgen || new Set();
@@ -765,7 +765,7 @@ function zetZon(snel) {
   $('zonI').textContent = `Zon op ${uur(op)}, onder ${uur(onder)}. ` + (gr > 0 ? `Nu ${nl(gr)}° hoog in het ${['noorden', 'noordoosten', 'oosten', 'zuidoosten', 'zuiden', 'zuidwesten', 'westen', 'noordwesten'][Math.round(((s.az * 180 / Math.PI + 360) % 360) / 45) % 8]}.` : 'De zon is nu onder.');
   teken();
 }
-function maakOmg() { luchtScene.add(lucht); const rt = pm.fromScene(luchtScene, 0, 1, 9000); omgRT?.dispose(); omgRT = rt; scene.environment = S.stijl === 'maq' ? null : rt.texture; teken(); }
+function maakOmg() { if (renderer.proef) return; luchtScene.add(lucht); const rt = pm.fromScene(luchtScene, 0, 1, 9000); omgRT?.dispose(); omgRT = rt; scene.environment = S.stijl === 'maq' ? null : rt.texture; teken(); }
 function schaduwVak() {                   // schaduwkaart volgt wat je bekijkt, dan blijft hij scherp
   if (!W.zonv) return; const c = zon.shadow.camera, d = S.loop ? 90 : clamp(camera.position.distanceTo(ctl.target) * .75, 60, (W.R || 200) * 1.45), t = S.loop ? camera.position : ctl.target, st = d / 24, tx = Math.round(t.x / st) * st, tz = Math.round(t.z / st) * st;
   if (c.right !== d) { c.left = c.bottom = -d; c.right = c.top = d; c.near = 1; c.far = 1600; c.updateProjectionMatrix(); }
@@ -974,4 +974,4 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); toast('De
 /* start: link met plek, anders de Markt in Rijssen */
 tab('plek'); maat(); W.wgs = [52.31, 6.52]; zetZon();
 { const h = new URLSearchParams(location.hash.slice(1)), rd = h.get('rd')?.split(',').map(Number); if (rd?.length === 2 && rd.every(Number.isFinite)) { const r = +h.get('r'); if (r >= 50 && r <= 500) { S.straal = r; $('straal').value = r; toonStraal(); } ga(...rd, h.get('n') || 'Gedeelde plek'); } else ga(232650, 480650, 'Centrum van Rijssen'); }
-window.__bouwplek = { W, S, Z, gevels, openGevelfoto, scene, camera, ctl, renderer, zetZon, stijl, laad: ga, startLoop, stopLoop, voorbeeld, exportScene, teken };
+window.__bouwplek = { klok, W, S, Z, gevels, openGevelfoto, scene, camera, ctl, renderer, zetZon, stijl, laad: ga, startLoop, stopLoop, voorbeeld, exportScene, teken };
