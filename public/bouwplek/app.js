@@ -10,8 +10,8 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { JAREN, PPM, haalBeeld, schatK, strook, ramen, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798215580';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten } from './gevels.js?v=1798215580';
+import { JAREN, PPM, haalBeeld, schatK, strook, ramen, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798215822';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten } from './gevels.js?v=1798215822';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -192,7 +192,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798215580')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798215822')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -603,7 +603,7 @@ function bouwPanden(lijst) {
       if (muur) {
         const us = v2[0].map(q => q.x), a = Math.min(...us), b = Math.max(...us); w0 = a; len = b - a;
         let la = -1e9, lb = -1e9, mt = -1e9; base = 1e9; o.forEach((v, i) => { const y = v.y - g; if (us[i] < a + .12) la = Math.max(la, y); if (us[i] > b - .12) lb = Math.max(lb, y); base = Math.min(base, y); mt = Math.max(mt, y); });
-        const vl = poly.vl; eave = Math.min(la, lb); if (vl) { w0 = vl.a; len = vl.b - vl.a; eave = Math.min(vl.eave, mt); } const gevelpunt = (vl ? vl.top : mt) - eave > 1.2; dichtheid = p.st === 1 ? (gevelpunt ? .5 : .96) : p.st === 2 ? .97 : p.st === 4 ? .55 : p.st === 3 ? .7 : 1; if (base > 1.2) dichtheid *= .75; else dichtheid += winkel;
+        const vl = poly.vl; eave = Math.min(la, lb); if (vl) { w0 = vl.a; len = vl.b - vl.a; const e0 = eave; eave = Math.min(vl.eave, mt); if (e0 > eave + 2.4 && b - a > 1.6) eave = e0; } const gevelpunt = (vl ? vl.top : mt) - eave > 1.2; dichtheid = p.st === 1 ? (gevelpunt ? .5 : .96) : p.st === 2 ? .97 : p.st === 4 ? .55 : p.st === 3 ? .7 : 1; if (base > 1.2) dichtheid *= .75; else dichtheid += winkel;
         if (Math.abs(Nn.y) < .1) p.gev.push({ s: mp.length / 3, c: tri.length * 3, n: [Nn.x, Nn.z] });
       }
       for (const [i, j, k] of tri) {
@@ -715,7 +715,7 @@ function bouwWater() {
   for (const f of W.bgt.overbruggingsdeel) for (const pg of polygonen(f)) {
     const rs = pg.map(r => knip(dicht(lok(r)), R)).filter(r => r.length > 2); if (!rs.length) continue;
     const m = masker([rs], n, R), hs = []; for (let i = 0; i < m.length; i++) if (m[i] && dsm[i] === dsm[i]) hs.push(dsm[i]); if (hs.length < 3) continue; hs.sort((a, b) => a - b); const med = hs[hs.length * .45 | 0];
-    const y = (x, no) => clamp(W.dsmOp(x, no) ?? med, med - .8, med + .5) - nul + .06, g = vlakGeo(rs, y, true); br.push(g); for (let i = 0; i < m.length; i++) if (m[i] && dtm[i] > med - 1.3) { dtm[i] = Math.min(dtm[i], med - 1.3); zak = true; }
+    const y = (x, no) => clamp(W.dsmOp(x, no) ?? med, med - .8, med + .5) - nul + .06 + (br.length / 2 % 9) * .025, g = vlakGeo(rs, y, true); br.push(g); for (let i = 0; i < m.length; i++) if (m[i] && dtm[i] > med - 1.3) { dtm[i] = Math.min(dtm[i], med - 1.3); zak = true; }
     const r = rs[0], P = [], T = [], I = []; r.forEach((p, i) => { const q = r[(i + 1) % r.length], o = P.length / 3, a = y(...p), b = y(...q); P.push(p[0], a, -p[1], q[0], b, -q[1], q[0], b - .7, -q[1], p[0], a - .7, -p[1]); for (const s of [p, q, q, p]) T.push((s[0] + R) / (2 * R), (s[1] + R) / (2 * R)); I.push(o, o + 1, o + 2, o, o + 2, o + 3); });
     const z = maakGeo(P, null, { uv: [T, 2] }, I); z.computeVertexNormals(); br.push(z);
   }
