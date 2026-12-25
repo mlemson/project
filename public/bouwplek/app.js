@@ -10,7 +10,7 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten } from './gevels.js?v=1798213301';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten } from './gevels.js?v=1798213592';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -191,7 +191,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798213301')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798213592')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -745,6 +745,8 @@ function bouwStraat() {
 function bouwBomen() {
   const { n, step, R, dsm, dtm, ruw } = W, K = new Float32Array(n * n), pm = W.pandAlles || new Uint8Array(n * n), wm = W.waterMasker || new Uint8Array(n * n);
   const brug = masker((W.bgt?.overbruggingsdeel || []).flatMap(polygonen).map(pg => pg.map(lok)), n, R), grond = vulGaten(ruw, n), v = Math.max(1, Math.round(1 / step));
+  // boven het spoor staan masten en draden, geen bomen
+  const rail = (W.bgt?.spoor || []).filter(f => !/tram/.test(f.properties.functie || '')).flatMap(lijnen).map(lok).flatMap(l => l.slice(1).map((b, i) => { const a = l[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = -(b[1] - a[1]) / d * 4.2, y = (b[0] - a[0]) / d * 4.2; return [[[a[0] + x, a[1] + y], [b[0] + x, b[1] + y], [b[0] - x, b[1] - y], [a[0] - x, a[1] - y]]]; })); for (const q of rail) { const m = q[0], x0 = clamp(((Math.min(...m.map(v => v[0])) + R) / step | 0) - 1, 0, n - 1), x1 = clamp(((Math.max(...m.map(v => v[0])) + R) / step | 0) + 1, 0, n - 1), y0 = clamp(((R - Math.max(...m.map(v => v[1]))) / step | 0) - 1, 0, n - 1), y1 = clamp(((R - Math.min(...m.map(v => v[1]))) / step | 0) + 1, 0, n - 1); for (let j = y0; j <= y1; j++) for (let i = x0; i <= x1; i++) if (inVeelhoek([-R + (i + .5) * step, R - (j + .5) * step], m)) brug[j * n + i] = 1; }
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
     const p = j * n + i; let dichtbij = brug[p]; for (let a = -v; a <= v && !dichtbij; a++) for (let b = -v; b <= v; b++) { const y = j + a, x = i + b; if (x >= 0 && y >= 0 && x < n && y < n && pm[y * n + x]) { dichtbij = 1; break; } }
     const h = dsm[p] - grond[p]; K[p] = !dichtbij && h > 0 && h < 45 ? h : 0;

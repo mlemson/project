@@ -22,4 +22,6 @@ De site heeft geen server of sleutel nodig: alle data komt rechtstreeks in de br
 | Gevelfoto's (nu alleen Amsterdam) | Gemeente Amsterdam via Panoramax, CC BY-SA 4.0 |
 | Bestemming | Ruimtelijke plannen via PDOK |
 
+Gebouwen worden herkend (woning, flat, winkel, horeca, kantoor, bedrijf, school, zorg, kerk, station, enzovoort) uit BAG-gebruiksdoel, OpenStreetMap, bouwjaar en vorm; zie `herken()` in `app.js`. Open de site met `?proef` voor een controleweergave zonder videokaart (`proef.js`).
+
 Gevels (steenkleur, ramen, deuren) zijn een benadering op basis van bouwjaar, hoogte en breedte, behalve waar een echte gevelfoto is geplaatst. Foto's onder CC BY-SA vragen naamsvermelding, ook in geëxporteerde beelden en modellen.
