@@ -95,12 +95,12 @@ a{color:inherit;text-underline-offset:3px}
 }
 #gf{position:fixed;inset:0;z-index:8;background:#16181a;color:#fff;display:flex;flex-direction:column;padding:calc(12px + var(--safe-t)) 12px calc(12px + var(--safe-b));gap:10px}
 #gf p{margin:0;text-align:center}#gf>div:nth-child(2){flex:1;position:relative}#gfC{position:absolute;inset:0;width:100%;height:100%;touch-action:none}#gf .btn{color:var(--ink)}#gf .btn.p{background:var(--acc);border-color:var(--acc);color:#fff}
-#fk{position:fixed;inset:0;z-index:8;background:var(--paper);display:flex;flex-direction:column;gap:12px;padding:calc(16px + var(--safe-t)) 16px calc(16px + var(--safe-b))}#fkT{margin:0;font-weight:600;font-size:17px}#fkL{flex:1;overflow:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-content:start}#fkL button{border:1px solid var(--line);background:none;border-radius:6px;padding:0;overflow:hidden;text-align:left}#fkL button:hover{border-color:var(--ink)}#fkL img{width:100%;height:130px;object-fit:cover;display:block;background:var(--soft)}#fkL span{display:block;padding:7px 9px;font-size:13px;line-height:1.3;max-height:52px;overflow:hidden}
+#fk{position:fixed;inset:0;z-index:8;background:var(--paper);display:flex;flex-direction:column;gap:12px;padding:calc(16px + var(--safe-t)) 16px calc(16px + var(--safe-b))}#fkR{flex:1;overflow:auto;min-height:0}#fkT{margin:18px 0 10px;font-weight:600;font-size:17px}#fkM p{margin:0 0 10px;font-weight:600;font-size:17px}#fkM a{color:var(--acc)}#fkM input{width:100%;box-sizing:border-box;font:inherit;font-size:16px;padding:12px;border:1px solid var(--line);border-radius:6px;margin-bottom:10px;background:#fff;color:var(--ink)}#fkL,.fkrij{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;align-content:start}#fkL button,.fkrij button{border:1px solid var(--line);background:none;border-radius:6px;padding:0;overflow:hidden;text-align:left}#fkL button:hover,.fkrij button:hover{border-color:var(--ink)}#fkL img,.fkrij img{width:100%;height:130px;object-fit:cover;display:block;background:var(--soft)}#fkL span,.fkrij span{display:block;padding:7px 9px;font-size:13px;line-height:1.3;max-height:52px;overflow:hidden}
 #src{max-width:min(640px,calc(100vw - 16px))}
 body.loopt #src{top:calc(8px + var(--safe-t));bottom:auto;right:auto;left:8px;max-width:calc(100vw - 190px)}
 body.loopt #top,body.loopt #dock,body.loopt #stat,body.loopt #komp{display:none}
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
-</style>
+#iF[hidden]{display:none!important}</style>
 <script src="https://cdn.jsdelivr.net/npm/geotiff@2.1.3/dist-browser/geotiff.js"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
 </head>
@@ -168,7 +168,7 @@ body.loopt #top,body.loopt #dock,body.loopt #stat,body.loopt #komp{display:none}
    <h3>Delen</h3>
    <button class="btn" id="deel" style="width:100%">Kopieer link naar deze plek</button>
   </div>
-  <div data-p="info" hidden><h2 id="iT"></h2><dl id="iD"></dl><p id="iN"></p><div class="row" id="iK" style="margin-top:12px"></div></div>
+  <div data-p="info" hidden><h2 id="iT"></h2><canvas id="iF" hidden style="display:block;width:100%;border-radius:6px"></canvas><p id="iFt" hidden style="margin:6px 0 12px"></p><dl id="iD"></dl><p id="iN"></p><div class="row" id="iK" style="margin-top:12px"></div></div>
  </div>
  <div id="tabs" role="tablist">
   <button role="tab" data-t="plek"><svg class="i"><path d="M10 18s6-5.500 6-10a6 6 0 0 0-12 0c0 4.500 6 10 6 10z"/><circle cx="10" cy="8" r="2"/></svg>Omgeving</button>
@@ -180,10 +180,10 @@ body.loopt #top,body.loopt #dock,body.loopt #stat,body.loopt #komp{display:none}
 </section>
 
 <div id="walk" hidden><button class="btn" id="uit">Stop met lopen</button><div id="joy"><i></i></div><div id="hint"></div></div>
-<div id="fk" role="dialog" aria-label="Foto’s uit de buurt" hidden><p id="fkT"></p><div id="fkL"></div><button class="btn" id="fkX">Sluit</button></div>
+<div id="fk" role="dialog" aria-label="Foto’s uit de buurt" hidden><div id="fkR"><div id="fkM"></div><p id="fkT"></p><div id="fkL"></div></div><button class="btn" id="fkX">Sluit</button></div>
 <div id="gf" role="dialog" aria-label="Gevelfoto plaatsen" hidden><p id="gfT"></p><div><canvas id="gfC"></canvas></div><div class="row"><button class="btn" id="gfX">Annuleer</button><button class="btn p" id="gfOk">Zet op de gevel</button></div></div>
 <div id="toast" role="alert" hidden></div>
 
-<script type="module" src="app.js?v=1798217323"></script>
+<script type="module" src="app.js?v=1798217853"></script>
 </body>
 </html>

@@ -10,8 +10,8 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798217323';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten } from './gevels.js?v=1798217323';
+import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798217853';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798217853';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -192,7 +192,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798217323')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798217853')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -222,7 +222,7 @@ const pm = new THREE.PMREMGenerator(renderer), luchtScene = new THREE.Scene(); l
 const wereld = new THREE.Group(); scene.add(wereld);
 const S = { stijl: 'echt', straal: TOUCH ? 150 : 200, loop: false, gen: 0 };
 const W = {};          // alles van de geladen plek
-const U = { tijd: { value: 0 }, ram: { value: new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType) }, gem: { value: 1 }, gev: { value: null }, dak: { value: null }, dakR: { value: 1 } }; { const w = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); w.needsUpdate = true; U.gev.value = U.dak.value = w; } U.ram.value.needsUpdate = true;
+const U = { tijd: { value: 0 }, ram: { value: new THREE.DataTexture(new Float32Array(4), 1, 1, THREE.RGBAFormat, THREE.FloatType) }, gem: { value: 1 }, dak: { value: null }, dakR: { value: 1 } }; { const w = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); w.needsUpdate = true; U.dak.value = w; } U.ram.value.needsUpdate = true;
 const CEL = .25;       // rastermaat waarmee de shader een gemeten raam opzoekt
 
 /* ---- materialen ---- */
@@ -232,7 +232,7 @@ float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i
 `;
 function patch(m, vKop, vMain, fKop, fMain, na = 'color_fragment') {
   m.onBeforeCompile = s => {
-    s.uniforms.uTijd = U.tijd; s.uniforms.uRam = U.ram; s.uniforms.uGem = U.gem; s.uniforms.uGev = U.gev;
+    s.uniforms.uTijd = U.tijd; s.uniforms.uRam = U.ram; s.uniforms.uGem = U.gem;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + vKop).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + vMain);
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n' + RUIS + fKop).replace(`#include <${na}>`, `#include <${na}>\n` + fMain);
     m.userData.na?.(s);
@@ -255,9 +255,9 @@ M.dak = patch(new THREE.MeshStandardMaterial({ roughness: .82, side: THREE.Doubl
 M.maq = new THREE.MeshStandardMaterial({ color: '#f4f3f0', roughness: .9, side: THREE.DoubleSide });
 /* Gevel: baksteen, ramen en deuren op schaal, afgeleid van bouwjaar, hoogte en gevelbreedte */
 M.muur = patch(new THREE.MeshStandardMaterial({ roughness: .88, vertexColors: true, side: THREE.FrontSide }),
-  'attribute vec4 aW;attribute vec4 aS;attribute vec4 aG;attribute vec3 aB;varying vec3 vB;varying vec2 vW;varying float vGu;flat varying vec2 vT;flat varying vec4 vS;flat varying highp vec3 vR;', 'vW=aW.xy;vT=aW.zw;vS=aS;vGu=aG.x;vR=aG.yzw;vB=aB;', 'varying vec2 vW;varying float vGu;varying vec3 vB;flat varying vec2 vT;flat varying vec4 vS;flat varying highp vec3 vR;uniform highp sampler2D uRam;uniform sampler2D uGev;uniform float uGem;float gGlas;', `
+  'attribute vec4 aW;attribute vec4 aS;attribute vec4 aG;varying vec2 vW;varying float vGu;flat varying vec2 vT;flat varying vec4 vS;flat varying highp vec3 vR;', 'vW=aW.xy;vT=aW.zw;vS=aS;vGu=aG.x;vR=aG.yzw;', 'varying vec2 vW;varying float vGu;flat varying vec2 vT;flat varying vec4 vS;flat varying highp vec3 vR;uniform highp sampler2D uRam;uniform float uGem;float gGlas;', `
  {
-  gGlas=0.;float gRaam=0.;
+  gGlas=0.;
   float u=vW.x,v=vW.y,len=vT.x,eave=vT.y,base=vS.x,code=floor(vS.y+.5),st=mod(code,10.),era=floor(code/10.),seed=vS.z,dicht=vS.w;
   bool voor=dicht>19.;if(voor)dicht-=20.;bool winkel=dicht>5.;if(winkel)dicht-=10.;
   float fu=max(fwidth(u),.0005),fv=max(fwidth(v),.0005),fw=max(fu,fv);
@@ -323,15 +323,12 @@ M.muur = patch(new THREE.MeshStandardMaterial({ roughness: .88, vertexColors: tr
    vec3 vul=deur?deurk:glas;
    if(deur&&st==1.){float bl=era<1.5?2.18:1.72;if(y>bl&&y<y1-.06&&abs(x)<.36)vul=glas;if(abs(x)<.36&&abs(y-1.)<.42&&max(abs(x)-.27,abs(y-1.)-.33)>0.)vul*=.8;}
    diffuseColor.rgb=mix(diffuseColor.rgb,mix(koz,vul,bin),a);
-   gGlas=deur?0.:a*bin;gRaam=a;
+   gGlas=deur?0.:a*bin;
    if(!deur&&y0>.1){float d=smoothstep(hw+.07,hw+.05,abs(x))*step(y0-.09,y)*step(y,y0);diffuseColor.rgb=mix(diffuseColor.rgb,era<1.5?vec3(.50,.48,.44):vec3(.30,.27,.25),d*(1.-a));}
    if(st<2.5&&!winkel){float l=smoothstep(hw+.13,hw+.11,abs(x))*step(yb,y)*step(y,yb+.2)*(1.-a);vec3 lk=era<1.5&&seed<.6?vec3(.60,.57,.50):steen*(.62+.25*step(.12,fract(u/.075)));diffuseColor.rgb=mix(diffuseColor.rgb,lk,l*.85);}
    float sl=smoothstep(.10,0.,yb-y)*a*bin;diffuseColor.rgb*=1.-.35*sl;
   }
   if(!gem&&balk&&laag>0.&&!(dicht<.05)&&mod(vi+floor(seed*2.),2.)<.5&&abs(x)<vb*.5-.12&&v<eave){if(y<1.02&&y>.0){diffuseColor.rgb=mix(seed<.5?vec3(.72,.72,.70):vec3(.45,.50,.52),diffuseColor.rgb,step(.5,fract(u/.11))*.55*(1.-smoothstep(.02,.08,fu)));gGlas=0.;}if(y<.16)diffuseColor.rgb=vec3(.62,.61,.59);}
-  if(uGem>.5&&vB.z>.2){vec3 ft=texture2D(uGev,vB.xy).rgb;float ver=vB.z>.7?smoothstep(.009,.017,fw):smoothstep(.024,.036,fw);
-   vec3 dicht2=vB.z>.7?mix(ft*clamp(diffuseColor.rgb/max(steen,vec3(.01)),.62,1.3),diffuseColor.rgb,gRaam):diffuseColor.rgb;
-   diffuseColor.rgb=mix(dicht2,ft,ver);gGlas*=1.-ver*.75;}
   if(st==5.){float rx=abs(fract(u/1.6)-.5)*1.6,ry=abs(fract(v/1.1)-.5)*1.1;float l=1.-smoothstep(.02,.02+fw,.8-rx)*smoothstep(.02,.02+fw,.55-ry);diffuseColor.rgb=mix(vec3(.30,.37,.37),vec3(.75),l);gGlas=1.-l;}
   }
  }`);
@@ -480,7 +477,7 @@ function ruimOp(o) { o.traverse(c => { if (!c.userData.deelGeo) c.geometry?.disp
 async function laad(cx, cy, naam) {
   t0 = performance.now(); klok.length = 0; const gen = ++S.gen, nog = () => gen === S.gen, R = S.straal, bb = [cx - R, cy - R, cx + R, cy + R], verhuisd = W.cx !== cx || W.cy !== cy;
   while (wereld.children.length) ruimOp(wereld.children[0]);
-  for (const t of [W.grondTex, W.fotoTex, W.kaartTex, W.aoTex, W.verTex, W.gevelTex, W.bordTex, W.ramTex, W.gevTex, W.dakTex]) t?.dispose();
+  for (const t of [W.grondTex, W.fotoTex, W.kaartTex, W.aoTex, W.verTex, W.gevelTex, W.bordTex, W.ramTex, W.dakTex]) t?.dispose();
   const ontwerp = W.ontwerp, verborgen = verhuisd ? new Set() : W.verborgen || new Set();
   for (const k in W) delete W[k];
   const step = R <= 250 ? (TOUCH ? 1.25 : 1) : 2, n = Math.round(2 * R / step);
@@ -600,6 +597,7 @@ function bouwPanden(lijst) {
     const vlakken = new Map(), nv = new THREE.Vector3();
     for (const poly of p.polys) { const o = poly.r[0]; nv.set(0, 0, 0); o.forEach((a, i) => { const b = o[(i + 1) % o.length]; nv.x += (a[2] - b[2]) * (-a[1] - b[1] + 2 * cy); nv.y += (cy - a[1] - cy + b[1]) * (a[0] + b[0] - 2 * cx); nv.z += (a[0] - b[0]) * (a[2] + b[2] - 2 * nul); }); if (nv.lengthSq() < 1e-8) continue; nv.normalize(); if (poly.t ? poly.t !== 'muur' : Math.abs(nv.y) >= .2) continue; const h = Math.hypot(nv.x, nv.z) || 1, ex = nv.z / h, ez = -nv.x / h, k = Math.round(Math.atan2(nv.z, nv.x) * 8) + '|' + Math.round(((o[0][0] - cx) * nv.x + (cy - o[0][1]) * nv.z) / h / .8); let g = vlakken.get(k); if (!g) vlakken.set(k, g = { ex, ez, a: 1e9, b: -1e9, pt: [] }); poly.vl = g; for (const q of o) { const u = (q[0] - cx) * g.ex + (cy - q[1]) * g.ez; g.a = Math.min(g.a, u); g.b = Math.max(g.b, u); g.pt.push([u, q[2] - p.grond]); } }
     for (const g of vlakken.values()) { let la = -1e9, lb = -1e9; g.top = -1e9; for (const [u, y] of g.pt) { if (u < g.a + .15) la = Math.max(la, y); if (u > g.b - .15) lb = Math.max(lb, y); g.top = Math.max(g.top, y); } g.eave = Math.min(la, lb); }
+    for (const poly of p.polys) { const g = poly.vl; if (!g) continue; const o = poly.r[0], us = o.map(q => (q[0] - cx) * g.ex + (cy - q[1]) * g.ez), a = Math.min(...us), b = Math.max(...us); if (b - a < Math.max(1.6, (g.b - g.a) * .45)) continue; let la = -1e9, lb = -1e9; o.forEach((q, i) => { const y = q[2] - p.grond; if (us[i] < a + .15) la = Math.max(la, y); if (us[i] > b - .15) lb = Math.max(lb, y); }); g.eave = Math.max(g.eave, Math.min(la, lb)); }   // breed hoog deel telt, niet de lage aanbouw ernaast
     for (const poly of p.polys) {
       const ringen = poly.r.map(ring => ring.map(v => new THREE.Vector3(v[0] - cx, v[2] - nul, cy - v[1]))), o = ringen[0]; if (o.length < 3) continue;
       Nn.set(0, 0, 0); o.forEach((a, i) => { const b = o[(i + 1) % o.length]; Nn.x += (a.y - b.y) * (a.z + b.z); Nn.y += (a.z - b.z) * (a.x + b.x); Nn.z += (a.x - b.x) * (a.y + b.y); });
@@ -612,7 +610,7 @@ function bouwPanden(lijst) {
       if (muur) {
         const us = v2[0].map(q => q.x), a = Math.min(...us), b = Math.max(...us); w0 = a; len = b - a;
         let la = -1e9, lb = -1e9, mt = -1e9; base = 1e9; o.forEach((v, i) => { const y = v.y - g; if (us[i] < a + .12) la = Math.max(la, y); if (us[i] > b - .12) lb = Math.max(lb, y); base = Math.min(base, y); mt = Math.max(mt, y); });
-        const vl = poly.vl; eave = Math.min(la, lb); if (vl) { w0 = vl.a; len = vl.b - vl.a; const e0 = eave; eave = Math.min(vl.eave, mt); if (e0 > eave + 2.4 && b - a > 1.6) eave = e0; } const gevelpunt = (vl ? vl.top : mt) - eave > 1.2; dichtheid = p.st === 1 ? (gevelpunt ? .5 : .96) : p.st === 2 ? .97 : p.st === 4 ? .55 : p.st === 3 ? .7 : 1; if (base > 1.2) dichtheid *= .75; else dichtheid += winkel;
+        const vl = poly.vl; eave = Math.min(la, lb); if (vl) { w0 = vl.a; len = vl.b - vl.a; eave = vl.eave; } const gevelpunt = (vl ? vl.top : mt) - eave > 1.2; dichtheid = p.st === 1 ? (gevelpunt ? .5 : .96) : p.st === 2 ? .97 : p.st === 4 ? .55 : p.st === 3 ? .7 : 1; if (base > 1.2) dichtheid *= .75; else dichtheid += winkel;
         if (Math.abs(Nn.y) < .1) p.gev.push({ s: mp.length / 3, c: tri.length * 3, n: [Nn.x, Nn.z] });
       }
       for (const [i, j, k] of tri) {
@@ -631,7 +629,7 @@ function bouwPanden(lijst) {
     { const dr = []; for (const q of p.polys) if (q.t === 'dak') { const o = q.r[0]; for (let i = 0; i < o.length && dr.length < 160; i++) { const a = o[i], b = o[(i + 1) % o.length]; dr.push([a[0] - cx, a[1] - cy, a[2] - p.grond, b[0] - cx, b[1] - cy, b[2] - p.grond]); } } p.dr = dr; }
     p.muur[1] = mp.length / 3 - p.muur[0]; p.dak[1] = dp.length / 3 - p.dak[0]; kleur.set(SOORT[p.soort][2]); for (let i = 0; i < p.muur[1]; i++) mf.push(kleur.r, kleur.g, kleur.b); for (let i = 0; i < p.dak[1]; i++) df.push(kleur.r, kleur.g, kleur.b); p.polys = null; batch.b.push(p); W.panden.push(p);
   }
-  batch.muur = new THREE.Mesh(maakGeo(mp, mn, { color: [mc, 3], aW: [mw, 4], aS: [ms, 4], aF: [mf, 3], aG: [new Float32Array(mp.length / 3 * 4), 4], aB: [new Float32Array(mp.length), 3] }), M.muur); batch.dak = new THREE.Mesh(maakGeo(dp, dn, { uv: [dt, 2], aF: [df, 3] }), M.dak);
+  batch.muur = new THREE.Mesh(maakGeo(mp, mn, { color: [mc, 3], aW: [mw, 4], aS: [ms, 4], aF: [mf, 3], aG: [new Float32Array(mp.length / 3 * 4), 4] }), M.muur); batch.dak = new THREE.Mesh(maakGeo(dp, dn, { uv: [dt, 2], aF: [df, 3] }), M.dak);
   for (const k of ['muur', 'dak']) { const o = batch[k]; o.castShadow = o.receiveShadow = true; o.userData = { soort: k, bi }; W.G.pand.add(o); }
   W.batches.push(batch); stijl();
   for (const p of lijst) if (W.verborgen.has(p.id)) verberg(p, true, false);
@@ -892,13 +890,9 @@ async function luchtGevels(nog) {
   const br = 2048, hg = Math.max(1, Math.ceil(basis / br)), D = new Float32Array(br * hg * 4); for (const { g, l, kol, rijen, basis: b0, don } of zet) {
     const best = new Float32Array(kol * rijen); for (const [x0, x1, y0, y1] of l) { const X0 = x0 - .16, X1 = x1 + .16, Y0 = y0 - .12, Y1 = y1 + .24; for (let q = Math.max(0, Math.floor(Y0 / CEL)); q < Math.min(rijen, Math.ceil(Y1 / CEL)); q++) for (let i = Math.max(0, Math.floor(X0 / CEL)); i < Math.min(kol, Math.ceil(X1 / CEL)); i++) { const deel = Math.max(0, Math.min(x1, (i + 1) * CEL) - Math.max(x0, i * CEL)) * Math.max(0, Math.min(y1, (q + 1) * CEL) - Math.max(y0, q * CEL)) + 1e-4; if (deel <= best[q * kol + i]) continue; best[q * kol + i] = deel; const o = (b0 + q * kol + i) * 4; D[o] = (x0 + x1) / 2 - (i + .5) * CEL; D[o + 1] = (x1 - x0) / 2 * (don ? -1 : 1); D[o + 2] = y0; D[o + 3] = y1; } }
     const at = W.batches[g.p.bi].muur.geometry.attributes, P = at.position.array; for (const d of g.d) for (let i = d.s; i < d.s + d.c; i++) { at.aG.array[i * 4] = P[i * 3] * g.e[0] + P[i * 3 + 2] * g.e[1] - g.u0; at.aG.array[i * 4 + 1] = b0; at.aG.array[i * 4 + 2] = kol; at.aG.array[i * 4 + 3] = rijen; } raak.add(at.aG); }
-  // 6. de luchtfoto zelf op de muur, teruggerekend naar daglicht
-  const A = Math.min(MAXTEX, TOUCH ? 2048 : 4096), blad = []; for (const w of al) { const { p, g } = w, l = w.u.filter(u => u.z > .19 && u.groen < .3 && u.leeg < .02 && u.muur && u.deel > .08); if (!l.length || p.osm?.['building:colour'] || g.eigen) continue; const u = l.sort((a, b) => (b === g.gem?.u) - (a === g.gem?.u) || b.z * (1 - b.groen * 2) * (inZon(b.muur) ? 1.2 : 1) - a.z * (1 - a.groen * 2) * (inZon(a.muur) ? 1.2 : 1))[0]; blad.push({ w, u, af: Math.hypot(...p.mid) }); }
-  blad.sort((a, b) => b.u.st.h - a.u.st.h); let bx = 1, by = 1, rij2 = 0; const cv = document.createElement('canvas'); cv.width = cv.height = A; const cg = cv.getContext('2d'); let fotos = 0;
-  for (const { w, u } of blad) { const { g } = w, { w: bw, h: bh } = u.st; if (bw > A - 2) continue; if (bx + bw + 2 > A) { bx = 1; by += rij2 + 3; rij2 = 0; } if (by + bh + 2 > A) continue; const im = new ImageData(fotoLicht(u.st, u.muur, daglicht(u.muur, licht.get(u.j))), bw, bh); cg.putImageData(im, bx, by); if (++fotos % 40 === 0) await new Promise(r => setTimeout(r));
-    const at = W.batches[g.p.bi].muur.geometry.attributes, P = at.position.array, H = Math.min(g.H, 45); for (const d of g.d) for (let i = d.s; i < d.s + d.c; i++) { const x = P[i * 3] * g.e[0] + P[i * 3 + 2] * g.e[1] - g.u0, y = P[i * 3 + 1] - g.z0; at.aB.array[i * 3] = (bx + .5 + clamp(x / g.len, 0, 1) * (bw - 1)) / A; at.aB.array[i * 3 + 1] = 1 - (by + .5 + clamp(1 - y / H, -.2, 1) * (bh - 1)) / A; at.aB.array[i * 3 + 2] = g.gem?.u === u ? 1 : .5; } raak.add(at.aB); g.foto = u.j.jaar; bx += bw + 3; rij2 = Math.max(rij2, bh); }
-  if (!nog()) return; W.gevTex = U.gev.value = tex(cv);
-  for (const a of raak) a.needsUpdate = true; const t = new THREE.DataTexture(D, br, hg, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; W.ramTex = U.ram.value = t; W.gemeten = { fotogevels: fotos, gevels: zet.length, ramen: totaal, kleur: per.size, jaren: jaren.map(j => `${j.jaar}:${j.scheef.toFixed(2)}`).join(' ') }; klok.push(JSON.stringify(W.gemeten)); stijl(); meld(rij, zet.length || per.size ? 'klaar' : 'niet hier');
+  // 6. bewaar per gevel de beste strook, om te tonen bij het aantikken
+  for (const w of al) { const l = w.u.filter(u => u.z > .19 && u.groen < .4 && u.leeg < .02 && u.muur).sort((a, b) => (b === w.g.gem?.u) - (a === w.g.gem?.u) || b.z * (inZon(b.muur) ? 1.25 : 1) - a.z * (inZon(a.muur) ? 1.25 : 1)); if (l.length) w.g.strook = { d: fotoLicht(l[0].st, l[0].muur, daglicht(l[0].muur, licht.get(l[0].j))), w: l[0].st.w, h: l[0].st.h, jaar: l[0].j.jaar }; w.u = []; if (w.g.gem) w.g.gem.u = null; }
+  for (const a of raak) a.needsUpdate = true; const t = new THREE.DataTexture(D, br, hg, THREE.RGBAFormat, THREE.FloatType); t.needsUpdate = true; W.ramTex = U.ram.value = t; W.gemeten = { gevels: zet.length, ramen: totaal, kleur: per.size, jaren: jaren.map(j => `${j.jaar}:${j.scheef.toFixed(2)}`).join(' ') }; klok.push(JSON.stringify(W.gemeten)); stijl(); meld(rij, zet.length || per.size ? 'klaar' : 'niet hier');
 }
 function gevelMasker(g, w, h, H) {           // welk deel van de rechthoek is echt muur (topgevels lopen schuin toe)
   const m = new Uint8Array(w * h), P = W.batches[g.p.bi].muur.geometry.attributes.position.array, sx = w / g.len, sy = h / H; for (const d of g.d) for (let t = d.s; t < d.s + d.c; t += 3) { const q = [0, 1, 2].map(i => [(P[(t + i) * 3] * g.e[0] + P[(t + i) * 3 + 2] * g.e[1] - g.u0) * sx, h - (P[(t + i) * 3 + 1] - g.z0) * sy]), y0 = Math.max(0, Math.floor(Math.min(q[0][1], q[1][1], q[2][1]))), y1 = Math.min(h - 1, Math.ceil(Math.max(q[0][1], q[1][1], q[2][1]))); for (let y = y0; y <= y1; y++) { let a = 1e9, b = -1e9; for (let i = 0; i < 3; i++) { const A = q[i], B = q[(i + 1) % 3], c = y + .5; if ((A[1] <= c) === (B[1] <= c)) continue; const x = A[0] + (B[0] - A[0]) * (c - A[1]) / (B[1] - A[1]); a = Math.min(a, x); b = Math.max(b, x); } for (let x = Math.max(0, Math.round(a)); x < Math.min(w, Math.round(b)); x++) m[y * w + x] = 1; } } return m;
@@ -930,9 +924,9 @@ async function eigenFotos(nog) {
   for (const p of W.panden) for (const k of m.get(p.id) || []) { const b = await kluis('readonly', s => s.get(k)), g = gevels(p).map(g => [Math.hypot(W.cx + g.a[0] - b.a[0], W.cy + g.a[1] - b.a[1]) + Math.hypot(W.cx + g.b[0] - b.b[0], W.cy + g.b[1] - b.b[1]), g]).sort((a, b) => a[0] - b[0])[0]; if (!g || g[0] > 2) continue; const im = await createImageBitmap(b.blob); if (!nog()) return; const c = document.createElement('canvas'); c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); zetFoto(g[1], c); if (b.cred) { (W.creds ||= new Set()).add(b.cred); bronnen(); } }
 }
 const GF = { hoek: [], i: -1 };
-async function openGevelfoto(g, file, cred = '') { GF.cred = cred;
+async function openGevelfoto(g, file, cred = '', hoeken = null) { GF.cred = cred;
   let im; try { im = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { return toast('Deze foto kan niet worden gelezen. Gebruik JPG, PNG of WebP.'); }
-  const k = Math.min(1, 2600 / Math.max(im.width, im.height)), c = GF.bron = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); GF.g = g; GF.hoek = [[.15, .12], [.85, .12], [.85, .88], [.15, .88]].map(([x, y]) => [x * c.width, y * c.height]); $('gfT').textContent = `Sleep de vier punten naar de hoeken van de gevel (${nl(g.len, 1)} m breed, ${nl(g.H, 1)} m hoog).`; $('gf').hidden = false; tekenGF();
+  const k = Math.min(1, 2600 / Math.max(im.width, im.height)), c = GF.bron = document.createElement('canvas'); c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); GF.g = g; GF.hoek = (hoeken || [[.15, .12], [.85, .12], [.85, .88], [.15, .88]]).map(([x, y]) => [clamp(x, 0, 1), clamp(y, 0, 1)]).map(([x, y]) => [x * c.width, y * c.height]); $('gfT').textContent = `Sleep de vier punten naar de hoeken van de gevel (${nl(g.len, 1)} m breed, ${nl(g.H, 1)} m hoog).`; $('gf').hidden = false; tekenGF();
 }
 function tekenGF() {
   const c = $('gfC'), v = c.parentElement.getBoundingClientRect(), d = Math.min(devicePixelRatio, 2), b = GF.bron, s = GF.s = Math.min((v.width - 36) / b.width, (v.height - 36) / b.height); c.width = v.width * d; c.height = v.height * d; const g = c.getContext('2d'); g.scale(d, d); const ox = GF.ox = (v.width - b.width * s) / 2, oy = GF.oy = (v.height - b.height * s) / 2; g.drawImage(b, ox, oy, b.width * s, b.height * s);
@@ -949,7 +943,19 @@ function tekenGF() {
 }
 /* Vrije foto's met locatie van Wikimedia Commons, om op een gevel te zetten */
 const plat = h => new DOMParser().parseFromString(h || '', 'text/html').body.textContent.replace(/\s+/g, ' ').trim();
+/* Straatfoto's van Mapillary die deze gevel zien, beste eerst; de vier hoeken staan al ongeveer goed */
+const mapSleutel = () => { try { return localStorage.getItem('bouwplek-mapillary') || ''; } catch { return ''; } };
+async function straatFotos(g) {
+  const el = $('fkM'); el.replaceChildren(); const sleutel = mapSleutel(), knop = (t, f) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = t; b.onclick = f; return b; };
+  const vraag = fout => { const p = document.createElement('p'), a = document.createElement('a'), i = document.createElement('input'); p.append(fout ? 'Deze sleutel werkt niet. ' : 'Op Mapillary staan vrije straatfoto’s. Daar is een gratis sleutel voor nodig (Client Token): ', a); a.textContent = 'sleutel maken'; a.href = 'https://www.mapillary.com/dashboard/developers'; a.target = '_blank'; a.rel = 'noopener'; i.type = 'text'; i.placeholder = 'MLY|…'; i.autocomplete = 'off'; i.setAttribute('aria-label', 'Mapillary-sleutel'); el.replaceChildren(p, i, knop('Bewaar sleutel', () => { const v = i.value.trim(); if (!v) return; try { localStorage.setItem('bouwplek-mapillary', v); } catch { /* geen opslag */ } straatFotos(g); })); };
+  if (!sleutel) return vraag(); const mx = (g.a[0] + g.b[0]) / 2, my = (g.a[1] + g.b[1]) / 2, V = 45, ps = [[-V, -V], [V, V], [-V, V], [V, -V]].map(([x, y]) => rdNaarWgs(W.cx + mx + g.n[0] * 20 + x, W.cy + my + g.n[1] * 20 + y)), las = ps.map(p => p[0]), los = ps.map(p => p[1]), conv = (W.wgs[1] - 5.38720621) * Math.sin(W.wgs[0] * Math.PI / 180) * Math.PI / 180;
+  const wacht = document.createElement('p'); wacht.textContent = 'Straatfoto’s zoeken…'; el.append(wacht); let l; try { l = await zoekMapillary(sleutel, [Math.min(...las), Math.min(...los), Math.max(...las), Math.max(...los)]); } catch (e) { if (e.message === 'sleutel') { try { localStorage.removeItem('bouwplek-mapillary'); } catch { /* geen opslag */ } return vraag(true); } wacht.textContent = 'Mapillary gaf geen antwoord. Probeer het zo nog eens.'; return; }
+  const goed = []; for (const f of l) { const [X, Y] = wgsNaarRd(f.lat, f.lon); f.x = X - W.cx; f.y = Y - W.cy; f.z = W.hoogteRD(f.x, f.y) - W.nul + 1.8; const dx = f.x - mx, dy = f.y - my, d = Math.hypot(dx, dy), v = dx * g.n[0] + dy * g.n[1]; if (v < 2 || d > 50 || v / d < .3) continue; f.d = d; const punten = [[g.a, g.z1], [g.b, g.z1], [g.b, g.z0], [g.a, g.z0]]; if (!f.pano) { if (!f.rot) continue; const m = inFoto(f, naarCamera(f, mx - f.x, my - f.y, (g.z0 + g.z1) / 2 - f.z, conv)); if (!m || m[0] < .08 || m[0] > .92) continue; const h = punten.map(([p, z]) => inFoto(f, naarCamera(f, p[0] - f.x, p[1] - f.y, z - f.z, conv))); f.hoeken = h.every(Boolean) && h.every(q => q[0] > -.5 && q[0] < 1.5 && q[1] > -.5 && q[1] < 1.5) ? h : null; } else if (!f.rot) continue; f.s = v / d / (1 + Math.max(0, d - 9) / 12) * (1 + (f.jaar - 2020) * .04) * (f.pano ? 1.15 : f.hoeken ? 1.1 : .8); goed.push(f); }
+  goed.sort((a, b) => b.s - a.s); wacht.textContent = goed.length ? 'Straatfoto’s van Mapillary die deze gevel zien' : 'Geen straatfoto’s van deze gevel op Mapillary.'; const doos = document.createElement('div'); doos.className = 'fkrij'; el.append(doos);
+  doos.append(...goed.slice(0, 24).map(f => { const b = document.createElement('button'), im = document.createElement('img'), t = document.createElement('span'); im.src = f.klein; im.alt = ''; im.loading = 'lazy'; t.textContent = `${f.jaar}, ${nl(f.d)} m${f.pano ? ', rondom' : ''}`; b.append(im, t); b.onclick = async () => { wacht.textContent = 'Foto laden…'; try { let bl = await (await fetch(f.orig || f.groot).then(r => r.ok ? r : fetch(f.groot))).blob(), h = f.hoeken; if (f.pano) { let im = await createImageBitmap(bl); if (im.width > 6000) im = await createImageBitmap(im, { resizeWidth: 6000, resizeHeight: 3000 }); const az = Math.atan2(mx - f.x, my - f.y), ho = clamp(2 * Math.atan(Math.max(g.len, g.H * 1.4) * .75 / f.d) + .35, .9, 2.2), c = kijkRaam(im, f, az, ho, 1600, 1200, conv), T = Math.tan(ho / 2); h = [[g.a, g.z1], [g.b, g.z1], [g.b, g.z0], [g.a, g.z0]].map(([p, z]) => { const dx = p[0] - f.x, dy = p[1] - f.y, v = Math.max(.2, dx * Math.sin(az) + dy * Math.cos(az)), q = dx * Math.cos(az) - dy * Math.sin(az); return [.5 + q / v / T / 2, .5 - (z - f.z) / v / T / 2 * 1600 / 1200]; }); bl = await new Promise(r => c.toBlob(r, 'image/jpeg', .92)); } $('fk').hidden = true; openGevelfoto(g, bl, `${f.door}, CC BY-SA 4.0, Mapillary`, h); } catch (e) { console.warn(e); wacht.textContent = 'Deze foto kon niet worden geladen. Kies een andere.'; } }; return b; }));
+}
 async function buurtFotos(g) {
+  straatFotos(g);
   $('fk').hidden = false; $('fkT').textContent = 'Foto’s zoeken…'; $('fkL').replaceChildren(); const x = (g.a[0] + g.b[0]) / 2 + g.n[0] * 12, y = (g.a[1] + g.b[1]) / 2 + g.n[1] * 12, [la, lo] = rdNaarWgs(W.cx + x, W.cy + y);
   try {
     const j = await haal(url('https://commons.wikimedia.org/w/api.php', { action: 'query', format: 'json', origin: '*', generator: 'geosearch', ggscoord: `${la.toFixed(6)}|${lo.toFixed(6)}`, ggsradius: 250, ggslimit: 80, ggsnamespace: 6, prop: 'imageinfo|coordinates', iiprop: 'url|mime|extmetadata', iiurlwidth: 480, colimit: 80 }), 'json', 2), l = Object.values(j.query?.pages || {}).filter(p => p.imageinfo?.[0] && p.imageinfo[0].mime === 'image/jpeg').map(p => { const c = p.coordinates?.[0], [X, Y] = c ? wgsNaarRd(c.lat, c.lon) : [W.cx + x, W.cy + y]; return { p, i: p.imageinfo[0], d: Math.hypot(X - W.cx - x, Y - W.cy - y) }; }).sort((a, b) => a.d - b.d).slice(0, 40);
@@ -1116,11 +1122,12 @@ const appellink = (x, y) => { const [a, b] = rdNaarWgs(W.cx + x, W.cy + y); retu
 async function infoPand(p, gevel) {
   const a = p.at, daken = { slanted: 'Schuin', horizontal: 'Plat', 'multiple horizontal': 'Plat, meerdere niveaus' }, basis = [['Herkend als', `${SOORT[p.soort][0]} (${p.bron})`], ['Bouwjaar', a.oorspronkelijkbouwjaar], ['Hoogte', a.b3_h_dak_max ? nl(a.b3_h_dak_max - p.grond, 1) + ' m' : nl(p.H, 1) + ' m'], ['Bouwlagen (geschat)', a.b3_bouwlagen], ['Dak', daken[a.b3_dak_type]], ['Grondvlak', nl(p.opp) + ' m²'], ['Inhoud', a.b3_volume_lod22 ? nl(a.b3_volume_lod22) + ' m³' : null], ['Maaiveld', nl(p.grond, 2) + ' m NAP'], ['In dit gebouw', [...new Set((p.zaken || []).map(z => z.naam).filter(Boolean))].slice(0, 6).join(', ')], ['BAG-nummer', p.id]];
   const plek = gevel ? [(gevel.a[0] + gevel.b[0]) / 2 + gevel.n[0] * 8, (gevel.a[1] + gevel.b[1]) / 2 + gevel.n[1] * 8] : p.mid; { const m = (gevel ? [gevel] : gevels(p)).filter(g => g.gem), n = m.reduce((a, g) => a + g.gem.n, 0); if (m.length) basis.push([gevel ? 'Deze gevel' : 'Gevels', `${n} ${n === 1 ? 'raam of deur' : 'ramen en deuren'} gemeten uit luchtfoto ${[...new Set(m.map(g => g.gem.jaar))].sort().join(', ')}`]); else basis.push([gevel ? 'Deze gevel' : 'Gevels', p.kleurJaar ? 'Kleur gemeten, ramen geschat' : 'Geschat op bouwjaar en vorm']); }
+  { const c = $('iF'), q = gevel?.strook; c.hidden = !q; $('iFt').hidden = !q; if (q) { const k = document.createElement('canvas'); k.width = q.w; k.height = q.h; k.getContext('2d').putImageData(new ImageData(q.d, q.w, q.h), 0, 0); const v = Math.min(4, 340 / q.w); c.width = Math.round(q.w * v * 2); c.height = Math.round(q.h * v * 2); const g = c.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(k, 0, 0, c.width, c.height); $('iFt').textContent = `Deze gevel op de luchtfoto van ${q.jaar}`; } }
   $('iT').textContent = 'Gebouw'; if (p.osm?.name) basis.unshift(['Naam', p.osm.name]); $('iN').textContent = 'Adres en gebruik worden opgehaald…'; dl(basis); knoppen([...(gevel ? [['Eigen foto op deze gevel', () => kiesGevelfoto(gevel)], ['Foto’s uit de buurt', () => buurtFotos(gevel)]] : []), ...(p.fg?.length ? [['Verwijder gevelfoto’s', () => wisFotos(p)]] : []), ['Verberg gebouw', () => { verberg(p, true); tab('ontwerp'); }], ['Maak dit het midden', () => ga(W.cx + p.mid[0], W.cy + p.mid[1], $('iT').textContent)], ['Open Street View', 0, straatlink(...plek)], ['Open Apple Rondkijken', 0, appellink(...plek)]]); tab('info'); const g = W.G;
   try { const j = await wfs(API.bag, 'bag:verblijfsobject', W.cx + p.mid[0], W.cy + p.mid[1], Math.max(25, Math.sqrt(p.opp) * 1.4), 400); if (W.G !== g || $('iT').textContent !== 'Gebouw') return; const v = j.features.map(f => f.properties).filter(q => String(q.pandidentificatie) === p.id); $('iN').textContent = ''; if (v[0]) { const q = v[0]; $('iT').textContent = `${q.openbare_ruimte} ${q.huisnummer}${q.huisletter || ''}${q.toevoeging ? '-' + q.toevoeging : ''}`; dl([['Plaats', `${q.postcode || ''} ${q.woonplaats}`], ['Adressen in dit pand', v.length > 1 ? v.length : null], ['Gebruik', [...new Set(v.flatMap(q => q.gebruiksdoel.split(',')))].map(s => s.replace('functie', '')).join(', ')], ['Vloeroppervlak', nl(v.reduce((s, q) => s + q.oppervlakte, 0)) + ' m²'], ...basis]); } else $('iN').textContent = 'Dit gebouw heeft geen eigen adres.'; } catch (e) { $('iN').textContent = 'Adres kon niet worden opgehaald.'; }
 }
 async function infoGrond(x, y) {
-  const X = W.cx + x, Y = W.cy + y, [la, lo] = rdNaarWgs(X, Y), basis = [['Maaiveld', nl(W.hoogteRD(x, y), 2) + ' m NAP'], ['RD-coördinaten', `${nl(X)} / ${nl(Y)}`]]; $('iT').textContent = 'Grond'; $('iN').textContent = 'Perceel en bestemming worden opgehaald…'; dl(basis);
+  const X = W.cx + x, Y = W.cy + y, [la, lo] = rdNaarWgs(X, Y), basis = [['Maaiveld', nl(W.hoogteRD(x, y), 2) + ' m NAP'], ['RD-coördinaten', `${nl(X)} / ${nl(Y)}`]]; $('iF').hidden = $('iFt').hidden = true; $('iT').textContent = 'Grond'; $('iN').textContent = 'Perceel en bestemming worden opgehaald…'; dl(basis);
   knoppen([['Maak dit het midden', () => ga(X, Y, 'Gekozen plek')], ['Loop vanaf hier', () => startLoop(x, -y)], ['Open Street View', 0, straatlink(x, y)], ['Open Apple Rondkijken', 0, appellink(x, y)], ['Regels op de kaart', 0, `https://omgevingswet.overheid.nl/regels-op-de-kaart/zoeken/locatie?locatie-stelsel=RD&locatie-x=${X.toFixed(0)}&locatie-y=${Y.toFixed(0)}`]]); tab('info'); const g = W.G;
   const plan = url(API.plan, { service: 'WMS', version: '1.3.0', request: 'GetFeatureInfo', layers: 'enkelbestemming', query_layers: 'enkelbestemming', styles: '', crs: 'EPSG:28992', bbox: [X - 2, Y - 2, X + 2, Y + 2].join(), width: 101, height: 101, i: 50, j: 50, info_format: 'application/json' });
   const [k, b] = await Promise.allSettled([wfs(API.kad, 'kadastralekaart:Perceel', X, Y, .05, 1), haal(plan)]); if (W.G !== g || $('iT').textContent !== 'Grond') return; const q = k.value?.features[0]?.properties, z = b.value?.features[0]?.properties, r = [];
@@ -1212,9 +1219,10 @@ canvas.addEventListener('webglcontextlost', e => { e.preventDefault(); toast('De
 /* start: link met plek, anders de Markt in Rijssen */
 tab('plek'); maat(); W.wgs = [52.31, 6.52]; zetZon();
 { const h = new URLSearchParams(location.hash.slice(1)), rd = h.get('rd')?.split(',').map(Number); if (rd?.length === 2 && rd.every(Number.isFinite)) { const r = +h.get('r'); if (r >= 50 && r <= 500) { S.straal = r; $('straal').value = r; toonStraal(); } ga(...rd, h.get('n') || 'Gedeelde plek'); } else ga(232650, 480650, 'Centrum van Rijssen'); }
-if (renderer.proef) renderer.ram = U.ram; if (renderer.proef) Object.assign(renderer, { gev: U.gev, gem: U.gem }); if (renderer.proef) addEventListener('keydown', e => {          // alleen controleweergave
+if (renderer.proef) renderer.ram = U.ram; if (renderer.proef) addEventListener('keydown', e => {          // alleen controleweergave
   const doel = { 6: 'winkel', 7: 'kerk', 8: 'station', 9: 'flat', 0: 'horeca' }[e.key], gp = doel && W.panden.filter(p => p.soort === doel && p.voor).sort((a, b) => (b.zaken.length > 0) - (a.zaken.length > 0) || Math.hypot(...a.mid) - Math.hypot(...b.mid))[0]; if (gp) { const g = gp.voor, d = Math.max(16, g.len * 1.1), mx = (g.a[0] + g.b[0]) / 2, my = (g.a[1] + g.b[1]) / 2; camera.position.set(mx + g.n[0] * d + g.n[1] * d * .5, g.z0 + (doel === 'winkel' || doel === 'horeca' ? 3.4 : 12), -(my + g.n[1] * d - g.n[0] * d * .5)); ctl.target.set(mx, g.z0 + 4, -my); ctl.update(); $('dock').hidden = true; camera.clearViewOffset(); renderer.beeld(scene, camera, W.zonv.clone().normalize()); }
   if (e.key === 'n') { $('stat').hidden = false; $('stat').style.cssText = 'width:820px;font-size:12px'; $('stat').textContent = W.panden.filter(p => !/woning|bijgebouw|overig/.test(p.soort)).map(p => `${p.osm?.name || p.zaken.map(z => z.naam).filter(Boolean).slice(0, 2).join('+') || '-'}: ${p.soort} (${p.bron}, ${p.at.oorspronkelijkbouwjaar})`).join(' | ').slice(0, 5200); }
   const z = { 1: [.9, 1.1, 1.2], 2: [.25, .16, .32], 3: [-.2, .1, .25], 4: [.02, 2.2, .3] }[e.key]; if (z) { const d = W.R; camera.position.set(z[0] * d, z[1] * d, z[2] * d); ctl.target.set(0, 4, 0); ctl.update(); } if (e.key === 'z') renderer.zoekDubbel = !renderer.zoekDubbel; if (z || e.key === 'p' || e.key === 'z') { $('dock').hidden = true; camera.clearViewOffset(); camera.updateProjectionMatrix(); renderer.beeld(scene, camera, W.zonv.clone().normalize()); if (renderer.zoekDubbel) { $('stat').hidden = false; $('stat').style.width = '600px'; $('stat').textContent = renderer.dubbel; } } if (e.key === 'k') { $('stat').hidden = false; $('stat').style.width = '600px'; $('stat').textContent = klok.join(' | '); }
 });
-window.__bouwplek = { klok, SOORT, W, S, Z, gevels, openGevelfoto, scene, camera, ctl, renderer, zetZon, stijl, laad: ga, startLoop, stopLoop, voorbeeld, exportScene, teken };
+if (renderer.proef && /[?&]zicht=/.test(location.search)) { const rij = location.search.match(/zicht=([0-9a-z]+)/)[1], wacht = setInterval(() => { if (!W.klaar || !$('stat').hidden) return; clearInterval(wacht); for (const k of rij) dispatchEvent(new KeyboardEvent('keydown', { key: k })); document.title = 'gereed'; }, 400); }
+window.__bouwplek = { klok, SOORT, W, S, Z, gevels, openGevelfoto, scene, camera, ctl, renderer, zetZon, stijl, buurtFotos, laad: ga, startLoop, stopLoop, voorbeeld, exportScene, teken };
