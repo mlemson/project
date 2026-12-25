@@ -31,3 +31,12 @@ Gevels: gebouwen staan op luchtfoto's nooit precies recht. `lucht.js` bepaalt pe
 Foto's onder CC BY-SA vragen naamsvermelding, ook in geëxporteerde beelden en modellen. In de controleweergave telt toets `z` vlakken die precies op elkaar liggen.
 
 Hoogtes: hekken, muurtjes, hagen en overkappingen krijgen de hoogte uit de AHN-meting van 0,5 m. Schuttingen en hagen op erven ontstaan waar op een perceelgrens iets van 0,75 tot 2,7 m hoog staat; infrarood bepaalt of het groen is. Struiken zijn groene plekken van 0,45 tot 2,4 m. Auto's komen uit de luchtfoto en worden daar uit de ondergrond gehaald.
+
+## Details uit de metingen (december 2026)
+
+- **Daken**: wat in het AHN boven het 3DBAG-dak uitsteekt wordt schoorsteen, dakkapel of dakopbouw. De raampjes in dakkapellen zijn ingetekend, niet gemeten.
+- **Schuurtjes**: vlakke, rechthoekige, niet-groene hoogtes van 1,7 tot 3,3 m die in geen register staan.
+- **Bestrating**: klinkers, tegels en gras volgen `fysiek_voorkomen` uit de BGT; het legpatroon is ingetekend. Stoepranden staan waar rijbaan aan voetpad grenst.
+- **Straatmeubilair**: abri's, bankjes, bakken, kasten, borden, brievenbussen en fietsenrekken uit de BGT, aangevuld met OpenStreetMap.
+- **Avond**: lantaarns en verlichte ramen; welke ramen branden is verzonnen.
+- **Bomen volgens het seizoen**: tab Zon, standaard uit.
