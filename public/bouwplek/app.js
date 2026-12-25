@@ -10,8 +10,8 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { JAREN, PPM, haalBeeld, schatK, strook, ramen, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798216006';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten } from './gevels.js?v=1798216006';
+import { JAREN, PPM, haalBeeld, schatK, strook, ramen, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798216195';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten } from './gevels.js?v=1798216195';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -192,7 +192,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798216006')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798216195')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -526,7 +526,7 @@ async function laad(cx, cy, naam) {
   meld('Bomen', 'laden'); await new Promise(r => setTimeout(r, 20));
   if (!nog()) return; try { bouwBomen(); meld('Bomen', 'klaar'); } catch (e) { console.error(e); meld('Bomen', 'mislukt', 1); }
   stijl(); teken(); W.klaar = true;
-  try { await eigenFotos(nog); if (nog()) try { await luchtGevels(nog); } catch (e) { console.warn(e); if (nog()) meld('Echte gevels', 'niet hier'); } if (nog()) await autoGevels(nog); } catch (e) { console.warn(e); if (nog()) meld('Gevelfoto’s', 'niet hier'); }
+  try { await eigenFotos(nog); if (nog()) try { await luchtGevels(nog); } catch (e) { console.warn(e); klok.push('FOUT ' + e.message + ' ' + (e.stack || '').split('\n').slice(1, 4).join(' ').replace(/https?:\S+\//g, '')); if (nog()) meld('Echte gevels', 'niet hier'); } if (nog()) await autoGevels(nog); } catch (e) { console.warn(e); if (nog()) meld('Gevelfoto’s', 'niet hier'); }
 }
 function bronnen() { $('src').textContent = '© Kadaster, PDOK, AHN, Beeldmateriaal.nl, 3DBAG' + (W.osm ? ', OpenStreetMap' : '') + (W.fotoBron ? `, straatfoto’s ${W.fotoBron} via Panoramax (CC BY-SA)` : '') + (W.creds?.size ? `, foto’s: ${[...W.creds].join('; ')}` : ''); }
 function tex(c, srgb = true) { const t = new THREE.CanvasTexture(c); if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = renderer.capabilities.getMaxAnisotropy(); return t; }
@@ -856,7 +856,7 @@ async function luchtGevels(nog) {
     W.grondTex?.dispose(); W.grondTex = tex(c); for (const p of W.panden) { p.vlek = null; if (p.weg) vlekWeg(p, true); }
   };
   // 3. per gevel het jaar kiezen waarin hij het best zichtbaar is
-  const F = Math.min(R, TOUCH ? 70 : 150), werk = new Map(), al = []; pan.forEach(({ p }, q) => { if (Math.max(Math.abs(p.mid[0]), Math.abs(p.mid[1])) > F - 4) return; for (const g of gevels(p)) { if (g.blind || g.eigen || g.len < 1.8 || g.H < 2.2) continue; const l = jaren.map(j => { const k = j.K[q]; return { j, k, z: k[2] > .3 ? -(k[0] * g.n[0] + k[1] * g.n[1]) : 0 }; }).filter(o => o.z > .07).sort((a, b) => b.z * (1 - b.j.i * .025) - a.z * (1 - a.j.i * .025)); if (!l.length) continue; const w = { p, g, u: [] }; al.push(w); for (const o of l.filter((o, i) => i === 0 || (i === 1 && o.z > l[0].z * .8 && o.z > .2))) (werk.get(o.j) || werk.set(o.j, []).get(o.j)).push({ w, k: o.k, z: o.z }); } });
+  const F = Math.min(R, TOUCH ? 70 : 120), werk = new Map(), al = []; pan.forEach(({ p }, q) => { if (Math.max(Math.abs(p.mid[0]), Math.abs(p.mid[1])) > F - 4) return; for (const g of gevels(p)) { if (g.blind || g.eigen || g.len < 1.8 || g.H < 2.2) continue; const l = jaren.map(j => { const k = j.K[q]; return { j, k, z: k[2] > .3 ? -(k[0] * g.n[0] + k[1] * g.n[1]) : 0 }; }).filter(o => o.z > .07).sort((a, b) => b.z * (1 - b.j.i * .025) - a.z * (1 - a.j.i * .025)); if (!l.length) continue; const w = { p, g, u: [] }; al.push(w); for (const o of l.filter((o, i) => i === 0 || (i === 1 && o.z > l[0].z * .8 && o.z > .2))) (werk.get(o.j) || werk.set(o.j, []).get(o.j)).push({ w, k: o.k, z: o.z }); } });
   const n = 2 * Math.round(F / .08), rond = [...werk].sort((a, b) => b[1].length - a[1].length); let nr = 0; const laadt = rond.map(() => null), pak = i => i < rond.length ? laadt[i] ||= haalBeeld(rond[i][0].laag, cx, cy, F, n).catch(() => null) : null;
   for (const [j, l] of rond) {
     if (!nog()) return; meld(rij, `foto ${j.jaar} (${++nr} van ${rond.length})`); pak(nr - 1); if (!TOUCH) pak(nr); const b = await laadt[nr - 1]; laadt[nr - 1] = null; if (!b) continue; let t = performance.now();
