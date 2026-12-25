@@ -10,7 +10,7 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten } from './gevels.js?v=1798213166';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten } from './gevels.js?v=1798213301';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -58,6 +58,9 @@ async function hoogteraster(laag, x0, y0, x1, y1, n) {
   }
   return uit;
 }
+/* Schaduwen in de luchtfoto zijn blauwgroen en erg donker: neutraler en iets lichter maken */
+const SK = Array.from({ length: 256 }, (_, l) => clamp((92 - l) / 70, 0, 1));
+function schaduwKleur(g, s) { const im = g.getImageData(0, 0, s, s), d = im.data; for (let i = 0; i < d.length; i += 4) { const r = d[i], v = d[i + 1], b = d[i + 2], l = (r * 77 + v * 141 + b * 38) >> 8, t = SK[l]; if (!t || r > b + 14) continue; const m = t * .8, f = 1 + .7 * t; d[i] = (r + (l * 1.05 - r) * m) * f; d[i + 1] = (v + (l - v) * m) * f; d[i + 2] = (b + (l * .93 - b) * m) * f; } g.putImageData(im, 0, 0); }
 async function luchtfoto(x0, y0, x1, y1, px, opDeel) {
   const c = document.createElement('canvas'); c.width = c.height = px;
   const g = c.getContext('2d', { willReadFrequently: false }), k = Math.ceil(px / 2048), s = px / k, dx = (x1 - x0) / k, dy = (y1 - y0) / k;
@@ -67,7 +70,7 @@ async function luchtfoto(x0, y0, x1, y1, px, opDeel) {
     const bb = [x0 + i * dx, y1 - (j + 1) * dy, x0 + (i + 1) * dx, y1 - j * dy];
     const b = await haal(url(API.foto, { service: 'WMS', version: '1.3.0', request: 'GetMap', layers: 'Actueel_orthoHR', styles: '', crs: 'EPSG:28992', bbox: bb.join(), width: s, height: s, format: 'image/jpeg' }), 'blob');
     if (!/^image/.test(b.type)) throw new Error('geen beeld');
-    const im = await createImageBitmap(b); g.drawImage(im, i * s, j * s, s, s); im.close?.(); opDeel?.(taken.length);
+    const im = await createImageBitmap(b), t = document.createElement('canvas'); t.width = t.height = s; const tg = t.getContext('2d', { willReadFrequently: true }); tg.drawImage(im, 0, 0, s, s); im.close?.(); schaduwKleur(tg, s); g.drawImage(t, i * s, j * s); opDeel?.(taken.length);
   });
   await parallel(taken, 4);
   return c;
@@ -188,7 +191,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798213166')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798213301')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
