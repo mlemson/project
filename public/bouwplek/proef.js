@@ -19,6 +19,12 @@ export function proefRenderer(canvas) {
     setSize(w, h) { if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; } }, setAnimationLoop(f) { const s = t => { f(t); setTimeout(() => s(performance.now()), 200); }; s(performance.now()); } };
   const meting = (g, i, j, l, a, b, c, v) => { const rij = g?.getW(i), t = r.ram?.value.image; if (!rij || !t) return null; const u = g.getX(i) * a + g.getX(j) * b + g.getX(l) * c, C = .25, kx = Math.floor(u / C), ky = Math.floor(v / C); if (v < 0 || kx < 0 || kx >= g.getZ(i) || ky >= rij) return {}; const o = (g.getY(i) + ky * g.getZ(i) + kx) * 4; return { x: u - (kx + .5) * C - t.data[o], y: t.data[o + 1], z: t.data[o + 2], w: t.data[o + 3] }; };
   const cache = new Map(), pix = m => { const im = m?.image; if (!im || !im.getContext) return null; const k = m.version + '|' + m.uuid; if (!cache.has(m.uuid) || cache.get(m.uuid).k !== k) cache.set(m.uuid, { k, w: im.width, h: im.height, d: im.getContext('2d').getImageData(0, 0, im.width, im.height).data }); return cache.get(m.uuid); };
+  /* oefenmateriaal voor de autoherkenning: vier wijken, zes jaren, 0,25 m per pixel; laagste bit van blauw = weg */
+  r.autoblad = async haal => {
+    const c = document.createElement('canvas'), g = c.getContext('2d'); c.width = 1920; c.height = 992; c.style.cssText = 'position:fixed;left:0;top:0;z-index:99;background:#000'; document.body.append(c); let j = 0;
+    for (const [x, y] of [[232650, 480650], [231500, 479300], [203500, 499700], [134700, 453700]]) { try { const [l, m] = await haal(x, y, 40, 320); l.forEach((b, i) => { if (!b) return; const u = new ImageData(320, 248); for (let q = 0; q < 320 * 248; q++) { const p = q + 36 * 320; for (let k = 0; k < 3; k++) u.data[q * 4 + k] = b.d[p * 4 + k]; u.data[q * 4 + 2] = (u.data[q * 4 + 2] & 254) | m[p]; u.data[q * 4 + 3] = 255; } g.putImageData(u, i * 320, j * 248); }); } catch (e) { g.fillStyle = '#fff'; g.fillText(e.message, 10, j * 248 + 20); } j++; }
+    document.title = 'autoblad gereed';
+  };
   r.beeld = (scene, camera, zon) => {
     const W = canvas.width, H = canvas.height, g = canvas.getContext('2d'), out = g.createImageData(W, H), D = out.data, Z = new Float32Array(W * H).fill(1e9); for (let i = 0; i < W * H; i++) { D[i * 4] = 196; D[i * 4 + 1] = 214; D[i * 4 + 2] = 226; D[i * 4 + 3] = 255; }
     scene.updateMatrixWorld(true); camera.updateMatrixWorld(true); const VP = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse); let tel = 0;
