@@ -10,10 +10,10 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798232153';
-import { vindAutos } from './auto.js?v=1798232153';
-import { dakNet } from './dak.js?v=1798232153';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798232153';
+import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798232342';
+import { vindAutos } from './auto.js?v=1798232342';
+import { dakNet } from './dak.js?v=1798232342';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798232342';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -194,7 +194,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798232153')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798232342')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -862,7 +862,7 @@ async function dakDetails(lijst, nog) {      // lijst: {p, D} met D.f = [{u, m, 
     const vlekken = (c, dr) => { const had = new Uint8Array(w2 * h2), uit = []; for (let o = 0; o < had.length; o++) { if (had[o] || S[o * 2 + c] < dr) continue; const v = cel(o % w2, o / w2 | 0); if (!v) continue; const st = [o], l = []; had[o] = 1; while (st.length) { const q = st.pop(), x = q % w2, y = q / w2 | 0; l.push(q); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b, k = Y * w2 + X; if (X >= 0 && Y >= 0 && X < w2 && Y < h2 && !had[k] && S[k * 2 + c] >= dr && cel(X, Y) === v) { had[k] = 1; st.push(k); } } } uit.push({ v: V[v - 1], l, z: l.reduce((a, q) => a + S[q * 2 + c], 0) / l.length }); } return uit; };
     // dakramen en koepels
     for (const { v, l, z } of vlekken(1, .5)) { const opp = l.length * .04 / v.n[1]; if (opp < .2 || opp > 5 || z < .6) continue; let u0 = 1e9, u1 = -1e9, a0 = 1e9, a1 = -1e9; for (const o of l) { const q = pos(o), u = q[0] * v.e[0] + q[1] * v.e[1] + q[2] * v.e[2], a = q[0] * v.s[0] + q[1] * v.s[1] + q[2] * v.s[2]; u0 = Math.min(u0, u); u1 = Math.max(u1, u); a0 = Math.min(a0, a); a1 = Math.max(a1, a); } const vul = opp / ((u1 - u0 + .2) * (a1 - a0 + .2 / v.n[1])); if (vul < .5) continue; const kies = (l, m) => l.reduce((a, b) => Math.abs(b - m) < Math.abs(a - m) ? b : a), um = (u0 + u1) / 2, am = (a0 + a1) / 2; let B = u1 - u0 + .02, L = a1 - a0 + .02; if (L / B > 2.6 || B / L > 2.6) continue;
-      if (v.schuin) { B = kies([.55, .78, .94, 1.14, 1.34, 1.8], B); L = kies([.78, .98, 1.18, 1.4, 1.6, 1.9], L); doos('rand', v, um - B / 2, um + B / 2, am - L / 2, am + L / 2, -.05, .07, [.075, .08, .085]); doos('glas', v, um - B / 2 + .07, um + B / 2 - .07, am - L / 2 + .08, am + L / 2 - .08, .03, .11); hier[1]++; }
+      if (v.schuin) { B = kies([.55, .78, .94, 1.14, 1.34, 1.8], B); L = kies([.78, .98, 1.18, 1.4, 1.6, 1.9], L); doos('rand', v, um - B / 2, um + B / 2, am - L / 2, am + L / 2, -.05, .13, [.075, .08, .085]); doos('glas', v, um - B / 2 + .07, um + B / 2 - .07, am - L / 2 + .08, am + L / 2 - .08, .03, .155); hier[1]++; }
       else { B = clamp(B, .6, 2.2); L = clamp(L, .6, 2.2); doos('rand', v, um - B / 2, um + B / 2, am - L / 2, am + L / 2, -.05, .2, [.62, .63, .63]); doos('koepel', v, um - B / 2 + .06, um + B / 2 - .06, am - L / 2 + .06, am + L / 2 - .06, .12, .26); doos('koepel', v, um - B / 2 + .2, um + B / 2 - .2, am - L / 2 + .2, am + L / 2 - .2, .2, .36); hier[2]++; }
       v.ram.push([um - B / 2, um + B / 2, am - L / 2, am + L / 2]); }
     // zonnepanelen
@@ -1110,7 +1110,7 @@ function bouwAutos(l) {
   m.castShadow = m.receiveShadow = true; m.userData.deelGeo = true; m.computeBoundingSphere(); W.G.auto.add(m); const t = W.grondTex || W.fotoTex; if (t) t.needsUpdate = true; stijl();
 }
 /* Zelf gekozen of doorgegeven gevelkleuren gaan voor op de meting. BEKEND: door gebruikers gemeld, geldt voor iedereen. */
-const BEKEND = { '1742100000008848': '#ece9e2' }, KLEUREN = [['Wit', '#ece9e2'], ['Crème', '#dccfb4'], ['Lichtgrijs', '#b9b9b5'], ['Antraciet', '#4b4d4f'], ['Geel', '#c0a070'], ['Oranje', '#b0714a'], ['Rood', '#8d4b38'], ['Bruin', '#6b4a3a']];
+const BEKEND = { '1742100000008848': '#e0dcd3' }, KLEUREN = [['Wit', '#e0dcd3'], ['Crème', '#dccfb4'], ['Lichtgrijs', '#b9b9b5'], ['Antraciet', '#4b4d4f'], ['Geel', '#c0a070'], ['Oranje', '#b0714a'], ['Rood', '#8d4b38'], ['Bruin', '#6b4a3a']];
 const eigenKleuren = () => { try { return JSON.parse(localStorage.getItem('bouwplek-gevelkleur') || '{}'); } catch { return {}; } };
 function zetGevelkleur(p, hex) { const g = W.batches[p.bi].muur.geometry.attributes, [s, c] = p.muur; p.kleur0 ||= g.color.array.slice(s * 3, (s + c) * 3); if (hex) { kleur.set(hex); for (let i = s; i < s + c; i++) if (g.aS.array[i * 4 + 1] !== 6) { g.color.array[i * 3] = kleur.r; g.color.array[i * 3 + 1] = kleur.g; g.color.array[i * 3 + 2] = kleur.b; } } else g.color.array.set(p.kleur0, s * 3); p.eigenKleur = hex || null; g.color.needsUpdate = true; teken(); }
 function eigenGevels() { const e = eigenKleuren(); for (const p of W.panden) { const h = e[p.id] || BEKEND[p.id]; if (h && p.muur) zetGevelkleur(p, h); } }
