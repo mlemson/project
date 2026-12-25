@@ -10,10 +10,10 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798238990';
-import { vindAutos } from './auto.js?v=1798238990';
-import { dakNet } from './dak.js?v=1798238990';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798238990';
+import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798239482';
+import { vindAutos } from './auto.js?v=1798239482';
+import { dakNet } from './dak.js?v=1798239482';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798239482';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -199,7 +199,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798238990')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798239482')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -970,7 +970,7 @@ async function dakDetails(lijst, nog, net, tel) {      // lijst: {p, D} met D.f 
 }
 const schaduwPunt = c => { const [r, v, b] = c, l = (r * 77 + v * 141 + b * 38) >> 8, t = SK[l]; if (!t || r > b + 14) return c; const m = t * .8, f = 1 + .7 * t; return [(r + (l * 1.05 - r) * m) * f, (v + (l - v) * m) * f, (b + (l * .93 - b) * m) * f]; };
 /* Pannenkleur zoals bij neutraal licht: nevel eraf, belichting van de foto gelijkgetrokken */
-function pannen(c, m) { const f = clamp(96 / m, .75, 1.45), q = [(c[0] - 10) * f, (c[1] - 15) * f, (c[2] - 22) * f].map(v => Math.max(6, v)), l = q[0] * .3 + q[1] * .55 + q[2] * .15, t = clamp(((q[0] - q[2]) / q[0] - .3) / .22, 0, 1), d = Math.min(150 + 12 * t, l * (.74 + .12 * t)) / l; return q.map(v => clamp((l + (v - l) * (1.15 + .22 * t)) * d, 12, 215)); }
+function pannen(c, m) { const f = clamp(96 / m, .75, 1.45), q = [(c[0] - 10) * f, (c[1] - 15) * f, (c[2] - 22) * f].map(v => Math.max(6, v)), l = q[0] * .3 + q[1] * .55 + q[2] * .15, t = clamp(((q[0] - q[2]) / q[0] - .3) / .22, 0, 1), d = Math.min(150 - 14 * t, l * (.74 + .04 * t)) / l; return q.map((v, i) => clamp((l + (v - l) * (1.15 + .02 * t)) * d * (i === 1 ? 1 - .07 * t : 1), 12, 215)); }
 /* Schuurtjes die in geen register staan: vlak, rechthoekig, niet groen, 1,7 tot 3,3 m hoog */
 function schuurtjes(bezet) {
   const f = W.df, uit = []; if (!f) return uit; const { R } = W, n = f.n, st = f.s, V = new Uint8Array(n * n), weg = masker([...W.bgt.wegdeel, ...W.bgt.waterdeel].flatMap(polygonen).map(pg => pg.map(lok)), W.n, R);

@@ -43,3 +43,6 @@ Hoogtes: hekken, muurtjes, hagen en overkappingen krijgen de hoogte uit de AHN-m
 - **Zonnepanelen, dakramen en lichtkoepels**: herkend op de luchtfoto's van de laatste drie jaar met een klein eigen netwerk (`dak.js`), daarna als echte panelen op het dakvlak gelegd. Rekent in aparte workers.
 - **Pannenkleur**: gemeten op de zonkant van het dak, naast de panelen.
 - **Lichte gevels**: elke muur wordt vergeleken met muren die in hetzelfde jaar dezelfde kant op staan. Staat een huis bijna recht onder het vliegtuig, dan is de kleur niet te zien; kies hem dan zelf in het infopaneel (bewaard in de browser). Gemelde kleuren voor iedereen staan in `BEKEND` in `app.js`.
+- **Daken voor het hele gebied**: per tegel van binnen naar buiten, tot 320 m van het midden.
+- **Winkels**: aantal en plek uit adressen met winkelfunctie (BAG) en zaken uit OpenStreetMap, ook als de zaak op de stoep is ingetekend. De pui komt aan de gevel die op de drukste straat uitkijkt (voetgangersgebied en doorgaande weg gaan voor woonstraat, woonstraat voor achterpad). Pui, etalage, zonwering, terras en uithangbord zijn ingetekend; de naam is echt als OpenStreetMap hem heeft.
+- **Niet gemeten gevels** krijgen de kleur van het dichtstbijzijnde gemeten huis van dezelfde soort, grootte en bouwjaar.
