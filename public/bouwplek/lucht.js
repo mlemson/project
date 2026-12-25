@@ -54,10 +54,24 @@ export function strook(beeld, a, b, H, k, w, h) {
    Een raam is een vlek die lichter (kozijn, vitrage) of donkerder (glas) is dan de muur en in beide richtingen kort is.
    Geeft { ramen: [[x0, x1, y0, y1, soort]] in meters, soort 1 licht kozijn, 2 donker, 3 deur; muur: [r,g,b]; groen; zeker } */
 export const PPM = 12;
-function lijnfilter(A, w, h, len, horiz, max) {   // opening/sluiting met een lijnstuk
-  const uit = new Float32Array(A.length), tmp = new Float32Array(A.length), k = Math.max(1, len >> 1), beter = max ? Math.max : Math.min, n = horiz ? w : h, m = horiz ? h : w, s = horiz ? 1 : w, t = horiz ? w : 1;
-  const pas = (in_, out, f) => { for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { let v = in_[j * t + i * s]; const a = Math.max(0, i - k), b = Math.min(n - 1, i + k); for (let q = a; q <= b; q++) v = f(v, in_[j * t + q * s]); out[j * t + i * s] = v; } };
-  pas(A, tmp, beter); pas(tmp, uit, max ? Math.min : Math.max); return uit;
+function lijnfilter(A, w, h, len, horiz, max) {   // opening/sluiting met een lijnstuk (Van Herk: even snel voor elke lengte)
+  const uit = new Float32Array(A.length), tmp = new Float32Array(A.length), n = horiz ? w : h, m = horiz ? h : w, s = horiz ? 1 : w, t = horiz ? w : 1, k = Math.max(1, Math.min(len >> 1, n)), q = 2 * k + 1, N = n + 2 * k, B = new Float32Array(N), G = new Float32Array(N), H = new Float32Array(N);
+  const pas = (van, naar, f, leeg) => { for (let j = 0; j < m; j++) { B.fill(leeg); for (let i = 0; i < n; i++) B[i + k] = van[j * t + i * s]; for (let i = 0; i < N; i++) G[i] = i % q ? f(G[i - 1], B[i]) : B[i]; for (let i = N - 1; i >= 0; i--) H[i] = i === N - 1 || i % q === q - 1 ? B[i] : f(H[i + 1], B[i]); for (let i = 0; i < n; i++) naar[j * t + i * s] = f(H[i], G[i + 2 * k]); } };
+  pas(A, tmp, max ? Math.max : Math.min, max ? -1e9 : 1e9); pas(tmp, uit, max ? Math.min : Math.max, max ? 1e9 : -1e9); return uit;
+}
+/* Steenkleur zoals bij daglicht. In de zon: nevel eraf. In de schaduw: teruggerekend met de verhouding tussen zon- en schaduwgevels in dezelfde foto. */
+export const inZon = m => m[0] * .35 + m[1] * .5 + m[2] * .15 > 112 && m[0] > m[2] * .99;
+const midden = (l, c) => { const s = l.map(v => v[c]).sort((a, b) => a - b); return s[s.length >> 1]; }, stevig = (c, f) => { const l = c[0] * .35 + c[1] * .5 + c[2] * .15; return c.map(v => l + (v - l) * f); };
+export const nevel = m => [(m[0] - 14) * 1.03, (m[1] - 21) * 1.03, (m[2] - 30) * 1.03];
+export function lichtmaat(muren, ref) {      // muren van een jaar -> versterking voor schaduwgevels
+  const b = muren.filter(m => !inZon(m)); return b.length > 5 ? [0, 1, 2].map(c => Math.min(5, Math.max(.8, ref[c] / Math.max(10, midden(b, c))))) : [2.4, 2, 1.65];
+}
+export const zonmaat = muren => { const a = muren.filter(inZon).map(nevel); return a.length > 14 ? [0, 1, 2].map(c => midden(a, c) * .82) : [148, 122, 104]; };
+export function daglicht(m, maat) {
+  const z = inZon(m), t = Math.min(1, Math.max(0, (m[2] / Math.max(8, m[0]) - .98) / .2)), l = m[0] * .35 + m[1] * .5 + m[2] * .15, vlak = Math.min(1.5, 165 / Math.max(40, l));
+  const c = stevig(z ? nevel(m) : m.map((v, i) => v * (vlak + (maat[i] - vlak) * t)), z ? 1.35 : 1.3).map(v => v * (z ? .82 + .17 * Math.min(1, Math.max(0, (l - 165) / 45)) : .82));
+  c[1] = Math.min(c[1], (c[0] + Math.min(c[0], c[2])) / 2 + 5); c[2] = Math.min(c[2], c[0] * 1.03); const top = Math.max(...c), l2 = c[0] * .35 + c[1] * .5 + c[2] * .15, ch = (top - Math.min(...c)) / Math.max(1, top);
+  return (ch > .46 ? c.map(v => l2 + (v - l2) * .46 / ch) : c).map(v => Math.min(222, Math.max(24, v)));     // steen en stuc zijn warm of grijs, nooit fel
 }
 export function ramen(st, z) {
   const { d, w, h, m: mk } = st, N = w * h, L = new Float32Array(N); let gr = 0, leeg = 0;

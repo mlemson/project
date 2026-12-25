@@ -10,8 +10,8 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { JAREN, PPM, haalBeeld, schatK, strook, ramen } from './lucht.js?v=1798215384';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten } from './gevels.js?v=1798215384';
+import { JAREN, PPM, haalBeeld, schatK, strook, ramen, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798215580';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten } from './gevels.js?v=1798215580';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -192,7 +192,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798215384')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798215580')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -856,17 +856,16 @@ async function luchtGevels(nog) {
   };
   // 3. per gevel het jaar kiezen waarin hij het best zichtbaar is
   const F = Math.min(R, TOUCH ? 70 : 150), werk = new Map(), al = []; pan.forEach(({ p }, q) => { if (Math.max(Math.abs(p.mid[0]), Math.abs(p.mid[1])) > F - 4) return; for (const g of gevels(p)) { if (g.blind || g.eigen || g.len < 1.8 || g.H < 2.2) continue; const l = jaren.map(j => { const k = j.K[q]; return { j, k, z: k[2] > .3 ? -(k[0] * g.n[0] + k[1] * g.n[1]) : 0 }; }).filter(o => o.z > .07).sort((a, b) => b.z * (1 - b.j.i * .025) - a.z * (1 - a.j.i * .025)); if (!l.length) continue; const w = { p, g, u: [] }; al.push(w); for (const o of l.filter((o, i) => i === 0 || (i === 1 && o.z > l[0].z * .8 && o.z > .2))) (werk.get(o.j) || werk.set(o.j, []).get(o.j)).push({ w, k: o.k, z: o.z }); } });
-  const n = 2 * Math.round(F / .08), rond = [...werk].sort((a, b) => b[1].length - a[1].length); let nr = 0;
+  const n = 2 * Math.round(F / .08), rond = [...werk].sort((a, b) => b[1].length - a[1].length); let nr = 0; const laadt = rond.map(() => null), pak = i => i < rond.length ? laadt[i] ||= haalBeeld(rond[i][0].laag, cx, cy, F, n).catch(() => null) : null;
   for (const [j, l] of rond) {
-    if (!nog()) return; meld(rij, `foto ${j.jaar} (${++nr} van ${rond.length})`); let b; try { b = await haalBeeld(j.laag, cx, cy, F, n); } catch { continue; } let t = performance.now();
+    if (!nog()) return; meld(rij, `foto ${j.jaar} (${++nr} van ${rond.length})`); pak(nr - 1); if (!TOUCH) pak(nr); const b = await laadt[nr - 1]; laadt[nr - 1] = null; if (!b) continue; let t = performance.now();
     for (const o of l) { const { g } = o.w, w = Math.max(6, Math.round(g.len * PPM)), H = Math.min(g.H, 45), h = Math.max(6, Math.round(H * PPM)), st = strook(b, g.a, g.b, H, o.k, w, h); st.m = gevelMasker(g, w, h, H); const u = ramen(st, o.z); u.z = o.z; u.j = j; if (u.muur && u.leeg < .1) o.w.u.push(u); if (performance.now() - t > 14) { await new Promise(r => setTimeout(r)); if (!nog()) return; t = performance.now(); } }
   }
   await grond; if (!nog()) return;
   // 4. steenkleur: schaduwkanten per jaar terugrekenen naar daglicht
-  const sch = m => m[2] > m[0] * 1.03, med = (l, c) => { const s = l.map(v => v[c]).sort((a, b) => a - b); return s[s.length >> 1]; }, licht = new Map();
-  for (const [j] of rond) { const m = al.flatMap(w => w.u.filter(u => u.j === j && u.groen < .2 && u.deel > .2).map(u => u.muur)), a = m.filter(q => !sch(q)), b = m.filter(sch), ref = a.length > 12 ? [0, 1, 2].map(c => med(a, c)) : [172, 158, 146]; licht.set(j, b.length > 5 ? [0, 1, 2].map(c => clamp(ref[c] / Math.max(12, med(b, c)), .8, 4.5) * .86) : [2.3, 2, 1.7]); }
-  const per = new Map(); for (const w of al) for (const u of w.u) if (u.groen < .2 && u.deel > .2) { const s = sch(u.muur), f = s ? licht.get(u.j) : [1, 1, 1], c = u.muur.map((v, i) => Math.min(238, v * f[i])); (per.get(w.p) || per.set(w.p, []).get(w.p)).push({ c, g: u.z * w.g.len * Math.min(9, w.g.H) * (s ? .45 : 1) * u.deel, l: c[0] * .35 + c[1] * .5 + c[2] * .15, j: u.j.jaar }); }
-  const raak = new Set(); for (const [p, l] of per) { if (p.osm?.['building:colour'] || p.st === 5) continue; const tot = l.reduce((a, q) => a + q.g, 0); if (tot < 1.1) continue; l.sort((a, b) => a.l - b.l); let s = 0, m = l[0]; for (const q of l) { s += q.g; if (s >= tot / 2) { m = q; break; } } const gem = m.l, c = m.c.map(v => clamp((gem + (v - gem) * 1.3 - 12) * .86, 22, 226) / 255); kleur.setRGB(...c, THREE.SRGBColorSpace); p.kleurJaar = m.j; const at = W.batches[p.bi].muur.geometry.attributes; for (let i = p.muur[0]; i < p.muur[0] + p.muur[1]; i++) if (at.aS.array[i * 4 + 1] !== 6) { at.color.array[i * 3] = kleur.r; at.color.array[i * 3 + 1] = kleur.g; at.color.array[i * 3 + 2] = kleur.b; } raak.add(at.color); }
+  const goed = u => u.groen < .12 && u.deel > .2, ref = zonmaat(al.flatMap(w => w.u.filter(goed).map(u => u.muur))), licht = new Map(rond.map(([j]) => [j, lichtmaat(al.flatMap(w => w.u.filter(u => u.j === j && goed(u)).map(u => u.muur)), ref)]));
+  const per = new Map(); for (const w of al) for (const u of w.u) if (goed(u)) { const c = daglicht(u.muur, licht.get(u.j)); if (c[1] > c[0] + 3 && c[1] > c[2] + 3) continue; (per.get(w.p) || per.set(w.p, []).get(w.p)).push({ c, g: u.z * w.g.len * Math.min(9, w.g.H) * (inZon(u.muur) ? 1 : .4) * u.deel, l: c[0] * .35 + c[1] * .5 + c[2] * .15, j: u.j.jaar, z: inZon(u.muur) }); }
+  const raak = new Set(); for (const [p, l] of per) { if (p.osm?.['building:colour'] || p.st === 5) continue; const tot = l.reduce((a, q) => a + q.g, 0); if (tot < 1.1) continue; l.sort((a, b) => a.l - b.l); let s = 0, m = l[0]; for (const q of l) { s += q.g; if (s >= tot / 2) { m = q; break; } } kleur.setRGB(...m.c.map(v => v / 255), THREE.SRGBColorSpace); if (!m.z) { const a = W.batches[p.bi].muur.geometry.attributes.color.array, o = p.muur[0] * 3; kleur.lerp(new THREE.Color(a[o], a[o + 1], a[o + 2]), .42); } p.kleurJaar = m.j; const at = W.batches[p.bi].muur.geometry.attributes; for (let i = p.muur[0]; i < p.muur[0] + p.muur[1]; i++) if (at.aS.array[i * 4 + 1] !== 6) { at.color.array[i * 3] = kleur.r; at.color.array[i * 3 + 1] = kleur.g; at.color.array[i * 3 + 2] = kleur.b; } raak.add(at.color); }
   // 5. ramen en deuren doorgeven aan de gevelshader
   const zet = []; let basis = 1, totaal = 0; for (const w of al) { const u = w.u.filter(u => u.zeker > .5).sort((a, b) => b.ramen.length * b.z - a.ramen.length * a.z)[0], { p, g } = w; if (!u || p.st === 5 || p.st === 3 || (!u.ramen.length && (g === p.voor || u.z < .25))) continue; const l = u.ramen.map(r => r.slice(0, 5)), kol = Math.ceil(g.len / CEL), rijen = Math.ceil(Math.min(g.H, 45) / CEL); if (basis + kol * rijen > 6e6) break;
     if (g === p.voor && p.st === 1 && !l.some(r => r[4] === 3)) { const vol = l.filter(r => r[2] < 2).sort((a, b) => a[0] - b[0]); let x = .15, best = null; for (const r of [...vol, [g.len - .15, 0]]) { if (r[0] - x > 1.15 && (!best || r[0] - x > best[1] - best[0])) best = [x, r[0]]; x = Math.max(x, r[1]); } if (best) { const m = (best[0] + best[1]) / 2; l.push([m - .48, m + .48, 0, 2.25, 3]); } }
