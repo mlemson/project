@@ -10,13 +10,13 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798295045';
-import { vindAutos } from './auto.js?v=1798295045';
-import { dakNet } from './dak.js?v=1798295045';
-import { zoekDingen } from './dingen.js?v=1798295045';
-import { straatmodel, samen } from './straatmodellen.js?v=1798295045';
-import { vindTafels, vindLuifels } from './terras.js?v=1798295045';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798295045';
+import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798295193';
+import { vindAutos } from './auto.js?v=1798295193';
+import { dakNet } from './dak.js?v=1798295193';
+import { zoekDingen } from './dingen.js?v=1798295193';
+import { straatmodel, samen } from './straatmodellen.js?v=1798295193';
+import { vindTafels, vindLuifels } from './terras.js?v=1798295193';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798295193';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -203,7 +203,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798295045')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798295193')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -1078,7 +1078,7 @@ async function bouwCafes(nog) {
   const b = await haalBeeld(laag, cx, cy, r, 2 * Math.round(r / .08)); if (!nog()) return; const m = Math.round(4 * R), pm = masker(pol(plein), m, R), hm = masker(W.panden.map(p => p.voet.map(lok)), m, R), op = (M2, x, y) => { const i = (x + R) / (2 * R) * m | 0, j = (R - y) / (2 * R) * m | 0; return i >= 0 && j >= 0 && i < m && j < m && M2[j * m + i]; }, ok = (x, y) => op(pm, x, y) && !op(hm, x, y);
   const bij = (x, y, d) => horeca.some(h => Math.abs(h[0] - x) < d && Math.hypot(h[0] - x, h[1] - y) < d), gr = vindTafels(b, (x, y) => ok(x, y) && bij(x, y, 34)); if (!nog()) return; const kijk = W.fotoKijk || [0, 0], schuif = q => { q.x -= kijk[0] * .7; q.y -= kijk[1] * .7; return q; };
   const gv = W.panden.filter(p => !p.weg && (bij(...p.mid, 45) || p.soort === 'winkel') && Math.max(Math.abs(p.mid[0]), Math.abs(p.mid[1])) < r - 6).flatMap(p => gevels(p)).filter(g => !g.blind && g.len > 2.4 && g.onder - g.z0 < 1), lf = vindLuifels(b, ok, gv, (x, y) => W.doeken.some(q => inVeelhoek([x, y], q.r)));
-  let weg = 0; { const al = gr.flatMap(g => [...g.tafels, ...g.stoelen]); W.pleindak = W.pleindak.filter(q => { const n = al.filter(t => inVeelhoek([t.x, t.y], q.d.r)).length; if (n < 6 || n / Math.abs(opp2(q.d.r)) < .16) return true; ruimOp(q.m); W.doeken = W.doeken.filter(d => d !== q.d); weg++; return false; }); }
+  let weg = 0; { const al = gr.flatMap(g => [...g.tafels, ...g.stoelen]); W.pleindak = W.pleindak.filter(q => { const n = al.filter(t => inVeelhoek([t.x, t.y], q.d.r)).length, opp = Math.abs(opp2(q.d.r)), xs = q.d.r.map(p => p[0]), ys = q.d.r.map(p => p[1]), pk = 2 * b.R / b.n; let bont = 0, tel = 0; for (let x = Math.min(...xs); x < Math.max(...xs); x += .25) for (let y = Math.min(...ys); y < Math.max(...ys); y += .25) { if (!inVeelhoek([x, y], q.d.r)) continue; const i = (x + kijk[0] * 2.7 + b.R) / pk | 0, j = (b.R - y - kijk[1] * 2.7) / pk | 0; if (i < 0 || j < 0 || i >= b.n || j >= b.n) continue; const o = (j * b.n + i) * 4, c = [b.d[o], b.d[o + 1], b.d[o + 2]]; tel++; if (c[0] - Math.max(c[1], c[2]) > 38 || Math.max(...c) - Math.min(...c) > 90) bont++; } bont /= tel || 1; klok.push(`pleindak ${opp | 0} m2: ${n} tafels, bont ${bont.toFixed(2)}`); if (n < 4 || n / opp < .07 || bont > .16) return true; ruimOp(q.m); W.doeken = W.doeken.filter(d => d !== q.d); weg++; return false; }); }
   const tf = gr.flatMap(g => g.tafels).map(schuif).filter(q => !op(hm, q.x, q.y)), st = gr.flatMap(g => g.stoelen).map(schuif).filter(q => !op(hm, q.x, q.y)), max = TOUCH ? 500 : 2500, D = new THREE.Object3D(), kl = new THREE.Color(), G = cafeGeo();
   const zet = (geo, mat, l, kleurt) => { if (!l.length) return; l = l.slice(0, max); const i2 = new THREE.InstancedMesh(geo, mat, l.length); l.forEach((q, i) => { D.position.set(q.x, W.hoogteRD(q.x, q.y) - W.nul + .01, -q.y); D.rotation.set(0, q.a ?? q.hoek ?? 0, 0); D.updateMatrix(); i2.setMatrixAt(i, D.matrix); if (kleurt) { const c = ontblauw(q.k), h = (c[0] + c[1] + c[2]) / 3, f = clamp(h * 1.05, 62, 178) / (h || 1); kl.setRGB(...c.map(v => clamp((h + (v - h) * .9) * f / 255, 0, .85)), THREE.SRGBColorSpace); i2.setColorAt(i, kl); } }); i2.castShadow = i2.receiveShadow = true; i2.userData.deelGeo = true; i2.userData.eigen = mat; i2.computeBoundingSphere(); W.G.straat.add(i2); };
   M.tafel ||= (() => { const t = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .75, side: THREE.DoubleSide }); t.onBeforeCompile = M.auto.onBeforeCompile; return t; })(); zet(G.tafel, M.tafel, tf, true); zet(G.stoel, M.opbouw, st);
