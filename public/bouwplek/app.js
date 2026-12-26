@@ -10,15 +10,15 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798304462';
-import { vindAutos } from './auto.js?v=1798304462';
-import { dakNet } from './dak.js?v=1798304462';
-import { zoekDingen } from './dingen.js?v=1798304462';
-import { vindTorens } from './toren.js?v=1798304462';
-import { vindBogen, gladheid } from './brug.js?v=1798304462';
-import { straatmodel, samen } from './straatmodellen.js?v=1798304462';
-import { vindTafels, vindLuifels, vindParasols, bladerdek } from './terras.js?v=1798304462';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798304462';
+import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798304683';
+import { vindAutos } from './auto.js?v=1798304683';
+import { dakNet } from './dak.js?v=1798304683';
+import { zoekDingen } from './dingen.js?v=1798304683';
+import { vindTorens } from './toren.js?v=1798304683';
+import { vindBogen, gladheid } from './brug.js?v=1798304683';
+import { straatmodel, samen } from './straatmodellen.js?v=1798304683';
+import { vindTafels, vindLuifels, vindParasols, bladerdek } from './terras.js?v=1798304683';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798304683';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -206,7 +206,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798304462')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798304683')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -882,7 +882,7 @@ function bouwBruggen() {
     for (const k of ruim) { const X = -R + k % m * V, Y = R - (k / m | 0) * V; for (let i = Math.ceil((X + R) / st - .5); (i + .5) * st < X + R + V; i++) for (let j = Math.ceil((R - Y) / st - .5); (j + .5) * st < R - Y + V; j++) { if (i < 0 || j < 0 || i >= f.n || j >= f.n) continue; const x = -R + (i + .5) * st, y = R - (j + .5) * st; if (al[j * f.n + i] || [[1.2, 0], [-1.2, 0], [0, 1.2], [0, -1.2]].some(([a, b]) => inDek(x + a, y + b))) cellen.push({ x, y, h: f.a[j * f.n + i] }); } }
     for (const b of vindBogen({ cellen, dek: dekOp, hint, stap: st })) {
       // draden boven het spoor en geluidsschermen zijn geen vakwerk
-      if (b.soort === 'vakwerk' && !/truss/.test(hint) || b.soort === 'boog' && !/arch/.test(hint) && (b.vlak.length < 2 || b.fout > 1) || b.soort === 'boog' && (b.H < 5 || b.H / b.half < .13) || b.soort === 'tui' && !/cable|suspension/.test(hint) && b.H < 20) continue; if (spoor && !hint && b.H < 9) continue;
+      if (b.soort === 'vakwerk' && !/truss/.test(hint) || b.soort === 'boog' && !/arch/.test(hint) && (b.vlak.length < 2 || b.fout > .6 || hint) || b.soort === 'boog' && (b.H < 5 || b.H / b.half < .13) || b.soort === 'tui' && !/cable|suspension/.test(hint) && b.H < 20) continue; if (spoor && !hint && b.H < 9) continue;
       const [ux, uy] = b.u, pt = (s, t, e) => { const x = b.mid[0] + ux * s - uy * t, y = b.mid[1] + uy * s + ux * t; return [x, y, (dekOp(x, y) ?? W.hoogteRD(x, y)) - nul + e]; }, twee = b.vlak.length > 1, br = twee ? b.vlak[1] - b.vlak[0] : 0; uit.push(`${b.soort} ${(b.half * 2 || b.s1 - b.s0).toFixed(0)}x${b.H.toFixed(1)}${b.fout ? ' fout ' + b.fout.toFixed(2) : ''}${hint ? ' (' + hint + ')' : ''}`);
       if (b.soort === 'boog') { const e = s => b.H * (1 - ((s - b.c) / b.half) ** 2), ns = Math.max(10, Math.round(b.half * 2 / 3)), dk = clamp(b.half * .022, .5, 1.6), hs = b.half * 2 / Math.max(6, Math.round(b.half * 2 / clamp(b.half * .13, 4, 9))), basis = pt(b.c, b.vlak[0], 0)[2]; const P = (s, t, x) => { const q = pt(s, t, 0); q[2] = Math.max(q[2] - 1, Math.min(basis, q[2] + 1.5) * .5 + q[2] * .5) + x; return q; };
         for (const t of b.vlak) { for (let i = 0; i < ns; i++) { const s = [i, i + 1].map(k => b.c - b.half + b.half * 2 * k / ns); balk(K, P(s[0], t, e(s[0]) - dk / 2), P(s[1], t, e(s[1]) - dk / 2), dk * .75, dk, staal); } for (let s = b.c - b.half + hs; s < b.c + b.half - hs * .5; s += hs) if (e(s) > 1.6) balk(K, pt(s, t, 0), P(s, t, e(s) - dk), .14, .14, staal); balk(K, pt(b.c - b.half, t, .35), pt(b.c, t, .35), .35, .7, staal); balk(K, pt(b.c, t, .35), pt(b.c + b.half, t, .35), .35, .7, staal); }
@@ -1323,7 +1323,7 @@ function bouwBomen() {
   }
   // bruggen, kappen en perrondaken zijn vlak: daar staat geen boom, ook al steekt er iets boven de grond uit
   { const f = W.df, hoog = f && ((x, y) => { const i = Math.floor((x + R) / f.s), j = Math.floor((R - y) / f.s); return i < 0 || j < 0 || i >= f.n || j >= f.n ? NaN : f.a[j * f.n + i]; }), kap = masker([...(W.bgt?.overigbouwwerk || []).flatMap(polygonen).map(pg => pg.map(lok)), ...(W.doeken || []).map(q => [q.r])], n, R), voor = bomen.length;
-    bomen = bomen.filter(b => { const p = clamp((R - b.y) / step | 0, 0, n - 1) * n + clamp((b.x + R) / step | 0, 0, n - 1); if (kap[p] && b.h < 14) return false; const d = W.brugBij?.(b.x, b.y, 6.5) ?? null; if (d !== null && (wm[p] || grond[p] + b.h < d + 2.5)) return false; const g = hoog ? gladheid(hoog, b.x, b.y, Math.max(1.8, 2.4 * f.s / .5 * .8), f.s) : null; return !(g > .6); }); klok.push(`geen boom maar kap of brug: ${voor - bomen.length}`); }
+    bomen = bomen.filter(b => { const p = clamp((R - b.y) / step | 0, 0, n - 1) * n + clamp((b.x + R) / step | 0, 0, n - 1); if (kap[p] && b.h < 14) return false; const d = W.brugBij?.(b.x, b.y, 6.5) ?? null; if (wm[p]) { const s = Math.max(1, Math.round(3.5 / step)); let land = false; for (let a = -s; a <= s && !land; a++) for (let c = -s; c <= s; c++) { const q = p + a * n + c; if (q >= 0 && q < n * n && !wm[q]) { land = true; break; } } if (!land) return false; } if (d !== null && (wm[p] || grond[p] + b.h < d + 2.5)) return false; const g = hoog ? gladheid(hoog, b.x, b.y, Math.max(1.8, 2.4 * f.s / .5 * .8), f.s) : null; return !(g > .6); }); klok.push(`geen boom maar kap of brug: ${voor - bomen.length}`); }
   // lage bollen op bestrating die niet groen zijn en niet als boom bekend staan, zijn parasols en kramen
   if (W.bgt) { const plein = masker(W.bgt.wegdeel.filter(f => /voet|woonerf/.test(f.properties.functie || '')).flatMap(polygonen).map(pg => pg.map(lok)), n, R), bekend = [...(W.bgt.vegetatieobject_punt || []).filter(f => f.geometry.type === 'Point').map(f => lok([f.geometry.coordinates])[0]), ...(W.osm?.boom || []).map(b => b.p)]; bomen = bomen.filter(b => b.h > 4.6 || !inMasker(plein, b.x, b.y) || (groen2(b.x, b.y) ?? 0) > .16 || bekend.some(p => Math.hypot(p[0] - b.x, p[1] - b.y) < 2)); }
   // bekende bomen uit de topografie erbij als de hoogtemeting ze miste
