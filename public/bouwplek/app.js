@@ -10,15 +10,15 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798304166';
-import { vindAutos } from './auto.js?v=1798304166';
-import { dakNet } from './dak.js?v=1798304166';
-import { zoekDingen } from './dingen.js?v=1798304166';
-import { vindTorens } from './toren.js?v=1798304166';
-import { vindBogen, gladheid } from './brug.js?v=1798304166';
-import { straatmodel, samen } from './straatmodellen.js?v=1798304166';
-import { vindTafels, vindLuifels, vindParasols, bladerdek } from './terras.js?v=1798304166';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798304166';
+import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798304462';
+import { vindAutos } from './auto.js?v=1798304462';
+import { dakNet } from './dak.js?v=1798304462';
+import { zoekDingen } from './dingen.js?v=1798304462';
+import { vindTorens } from './toren.js?v=1798304462';
+import { vindBogen, gladheid } from './brug.js?v=1798304462';
+import { straatmodel, samen } from './straatmodellen.js?v=1798304462';
+import { vindTafels, vindLuifels, vindParasols, bladerdek } from './terras.js?v=1798304462';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798304462';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -206,7 +206,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798304166')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798304462')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -618,7 +618,7 @@ function osmKleur(t) { const k = t?.['building:colour'] || MATERIAAL[t?.['buildi
 const kleur = new THREE.Color();
 function gevelKleur(p, r) {
   const j = p.at.oorspronkelijkbouwjaar || 1970, k = r(); let l;
-  if (p.st === 3 && j < 1945) l = j < 1800 ? ['#a88a69', '#9f8064', '#ae9272'] : ['#8a4a36', '#7c4433', '#8f5a45'];
+  if (p.st === 3 && j < 1945) l = j < 1800 ? ['#9d8670', '#947c67', '#a68f79'] : ['#8a4a36', '#7c4433', '#8f5a45'];
   else if (p.st === 4) l = ['#9aa0a3', '#b9bcbb', '#7f8a90', '#c9c6bd', '#8c8f8a'];
   else if (p.st === 2) l = j < 1960 ? ['#8a5f4a', '#a08268', '#b3a68f'] : ['#a9a59c', '#8f8f8c', '#9b7a66', '#c4bfb3', '#77716a'];
   else if (j < 1945) l = ['#8a4a36', '#7c4433', '#96583f', '#6e4236', '#a0674a', '#d9d4c8'];
@@ -897,7 +897,10 @@ function bouwBruggen() {
 /* De foto van een hoog brugdek ligt ook op de grond eronder: daar de strook ernaast gespiegeld neerleggen */
 function brugWeg(g, bron, k) {
   if (!W.brugDek) return; const R = W.R, V = 2, m = Math.ceil(2 * R / V), M2 = new Uint8Array(m * m), pt = (i, j) => [-R + (i + .5) * V, R - (j + .5) * V], l = []; for (let j = 0; j < m; j++) for (let i = 0; i < m; i++) { const [x, y] = pt(i, j); if (W.brugBij(x, y, 2.6) !== null) { M2[j * m + i] = 1; l.push([i, j]); } }
-  for (const [i, j] of l) { const [x, y] = pt(i, j), h = W.brugBij(x, y, 2.6); if (h === null || h - W.hoogteRD(x, y) < 1.6) continue; let b = null, bd = 1e9; for (let a = -14; a < 15; a++) for (let c = -14; c < 15; c++) { const d = a * a + c * c, u = i + a, v = j + c; if (d >= bd || u < 0 || v < 0 || u >= m || v >= m || M2[v * m + u]) continue; bd = d; b = [a, c]; } if (!b) continue; const d = Math.sqrt(bd), f = 2 + 2 / d, q = pt(i + b[0] * f, j + b[1] * f), w = V * 1.3; if (Math.max(Math.abs(q[0]), Math.abs(q[1])) > R - 2) continue; g.drawImage(bron, (q[0] - w / 2 + R) * k, (R - q[1] - w / 2) * k, w * k, w * k, (x - w / 2 + R) * k, (R - y - w / 2) * k, w * k, w * k); }
+  const kp = 1024, kl = document.createElement('canvas'); kl.width = kl.height = kp; const kg = kl.getContext('2d', { willReadFrequently: true }); kg.drawImage(bron, 0, 0, kp, kp); const kd = kg.getImageData(0, 0, kp, kp).data, licht = (x, y) => { const o = (clamp((R - y) / (2 * R) * kp | 0, 0, kp - 1) * kp + clamp((x + R) / (2 * R) * kp | 0, 0, kp - 1)) * 4; return kd[o] * .3 + kd[o + 1] * .55 + kd[o + 2] * .15; }, T = [];
+  for (const [i, j] of l) { const [x, y] = pt(i, j), h = W.brugBij(x, y, 2.6); if (h === null || h - W.hoogteRD(x, y) < 1.6) continue; let b = null, bd = 1e9; for (let a = -14; a < 15; a++) for (let c = -14; c < 15; c++) { const d = a * a + c * c, u = i + a, v = j + c; if (d >= bd || u < 0 || v < 0 || u >= m || v >= m || M2[v * m + u]) continue; bd = d; b = [a, c]; } if (!b) continue; const d = Math.sqrt(bd), f = 2 + 2 / d, bronnen = [1, -1].map(z => pt(i + b[0] * f * z * (z < 0 ? 2.2 : 1), j + b[1] * f * z * (z < 0 ? 2.2 : 1))).filter(q => Math.max(Math.abs(q[0]), Math.abs(q[1])) < R - 3 && W.brugBij(...q, 2.6) === null); if (bronnen.length) T.push({ x, y, wm: W.waterMasker?.[celVan(x, y)], q: bronnen.map(q => ({ q, l: licht(...q), wm: W.waterMasker?.[celVan(...q)] })) }); }
+  const land = T.filter(t => !t.wm); if (!land.length) return; const al = land.flatMap(t => t.q.filter(q => !q.wm).map(q => q.l)).sort((a, b) => a - b), med = al[al.length * .6 | 0] || 90, ok = q => !q.wm && q.l > med * .72 && q.l < med * 1.45, goed = []; for (const t of land) { t.b = t.q.find(ok); if (t.b) goed.push(t); }
+  const w = 5, px = Math.max(8, Math.round(w * k)), st = document.createElement('canvas'); st.width = st.height = px; const sg = st.getContext('2d'); for (const t of land) { let b = t.b; if (!b) { let bd = 1e9; for (const o of goed) { const d = (o.x - t.x) ** 2 + (o.y - t.y) ** 2; if (d < bd) { bd = d; b = o.b; } } } if (!b) continue; sg.globalCompositeOperation = 'copy'; sg.drawImage(bron, (b.q[0] - w / 2 + R) * k, (R - b.q[1] - w / 2) * k, w * k, w * k, 0, 0, px, px); sg.globalCompositeOperation = 'destination-in'; const v = sg.createRadialGradient(px / 2, px / 2, px * .16, px / 2, px / 2, px / 2); v.addColorStop(0, '#000'); v.addColorStop(1, '#0000'); sg.fillStyle = v; sg.fillRect(0, 0, px, px); g.drawImage(st, (t.x - w / 2 + R) * k, (R - t.y - w / 2) * k, w * k, w * k); }
 }
 /* Hoogte waar je op staat: het brugdek als er een is, anders het maaiveld */
 const loopRD = (x, y) => W.brugDek?.(x, y) ?? W.hoogteRD(x, y);
