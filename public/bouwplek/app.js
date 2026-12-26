@@ -10,14 +10,14 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798297990';
-import { vindAutos } from './auto.js?v=1798297990';
-import { dakNet } from './dak.js?v=1798297990';
-import { zoekDingen } from './dingen.js?v=1798297990';
-import { vindTorens } from './toren.js?v=1798297990';
-import { straatmodel, samen } from './straatmodellen.js?v=1798297990';
-import { vindTafels, vindLuifels, vindParasols, bladerdek } from './terras.js?v=1798297990';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798297990';
+import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798298163';
+import { vindAutos } from './auto.js?v=1798298163';
+import { dakNet } from './dak.js?v=1798298163';
+import { zoekDingen } from './dingen.js?v=1798298163';
+import { vindTorens } from './toren.js?v=1798298163';
+import { straatmodel, samen } from './straatmodellen.js?v=1798298163';
+import { vindTafels, vindLuifels, vindParasols, bladerdek } from './terras.js?v=1798298163';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798298163';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -204,7 +204,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798297990')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798298163')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -925,6 +925,8 @@ function bouwTorens() {
     if (!kerk && (top < p.H + 6 || top < 18 || top < Math.sqrt(p.opp) * 2.4)) continue; let lang = 0, as = [1, 0]; p.rr.forEach((a, i) => { const b = p.rr[(i + 1) % p.rr.length], d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d > lang) { lang = d; as = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; } });
     if (p.los) { const hc = cellen.filter(c => c.h > top * .55); let mn = 1e9; if (hc.length > 20) for (let g = 0; g < 90; g += 2.5) { const c = Math.cos(g * Math.PI / 180), s = Math.sin(g * Math.PI / 180), U = hc.map(q => q.x * c + q.y * s).sort((a, b) => a - b), V = hc.map(q => q.y * c - q.x * s).sort((a, b) => a - b), k = hc.length * .03 | 0, o = (U.at(-1 - k) - U[k]) * (V.at(-1 - k) - V[k]); if (o < mn) { mn = o; as = [c, s]; } } }
     const l = vindTorens({ cellen, as, opp: p.opp, kerk, los: !!p.los }).filter(t => { if (p.los) return t.ht > 10; const g = t.cel.reduce((a, c) => a + (groen2(c.x, c.y) ?? 0), 0) / t.cel.length; if (g > .17 && !t.slank) return false; const fout = [], md = []; for (const c of t.cel) { const h = dakHoogte(p, c.x, c.y), d = h === null ? null : h + nul - p.grond; if (d !== null) md.push(d); if (c.h === c.h) fout.push(d === null ? 9 : Math.abs(d - c.h)); } fout.sort((a, b) => a - b); return t.soort === 'ruiter' || !md.length || fout[fout.length >> 1] > 1 || Math.abs(t.ht - Math.max(...md)) > 1.8; }); if (!l.length) continue;
+    // een traptorentje tegen de toren of een steunbeer is geen dakruiter: die staat midden op het dak
+    for (let i = l.length - 1; i >= 0; i--) { const t = l[i]; if (t.soort !== 'ruiter') continue; const v = dakHoogte(p, ...t.mid), bij = l.some(q => q.soort === 'toren' && Math.hypot(q.mid[0] - t.mid[0], q.mid[1] - t.mid[1]) < Math.max(q.A, q.B) * .72 + 2.5), rand = Math.min(...p.rr.map((a, j) => { const b = p.rr[(j + 1) % p.rr.length], ex = b[0] - a[0], ey = b[1] - a[1], k = clamp(((t.mid[0] - a[0]) * ex + (t.mid[1] - a[1]) * ey) / (ex * ex + ey * ey || 1), 0, 1); return Math.hypot(t.mid[0] - a[0] - ex * k, t.mid[1] - a[1] - ey * k); })); if (bij || rand < 1.2 || v !== null && t.ht - (v + nul - p.grond) > 22) l.splice(i, 1); } if (!l.length) continue;
     const schip = l.schip ?? 0, K = kleurBouw(), g0 = p.grond - nul, muur = W.batches[p.bi].muur.geometry.attributes, dak = W.batches[p.bi].dak.geometry.attributes.position, bron = p.los || p, kl = [0, 1, 2].map(i => W.batches[bron.bi].muur.geometry.attributes.color.array[bron.muur[0] * 3 + i]), era = Math.max(0, Math.floor((muur.aS.array[p.muur[0] * 4 + 1] || 0) / 10)), seed = muur.aS.array[p.muur[0] * 4 + 2] || .5, mp = [], mn = [], mw = [], ms = []; p.toren = [];
     for (const t of l) {
       const [mx, my] = t.mid, co = as[0], si = as[1], a = t.A / 2, b = t.B / 2, pt = (u, v) => [mx + u * co - v * si, my + u * si + v * co], lei = LIN(['#3d434a', '#41474b', '#4a4d4f'][h01(mx, my) * 3 | 0]), lood = LIN('#8d9193'), steen = LIN('#b9b0a0'), donker = LIN('#16181a'), ring = (ru, rv, h, vier) => Array.from({ length: 8 }, (_, i) => { const w = i / 8 * 6.28319 + .3927, c = Math.cos(w), s = Math.sin(w), m = vier ? 1 / Math.max(Math.abs(c), Math.abs(s)) : 1.04, [x, y] = pt(c * m * ru, s * m * rv); return [x, h, -y]; });
