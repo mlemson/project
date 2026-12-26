@@ -23,7 +23,9 @@ export function vindTorens({ cellen, as, opp, kerk, los = false, stap = .5 }) {
     const helling = Math.max(0, op(.5) - op(.85)) / .35, plat = ht - op(.55) < 1.6; let hb = plat ? q(mh, .55) : Math.max(drempel, op(.88) - helling * .12), prof = [];
     if (!plat) { prof = P.filter(p => p.r > .1 && p.r < .9 && p.h > hb + .35 && p.h < ht - .4).map(p => [p.r, p.h]).reverse(); if (ht - hb < 2) continue;
       // een sprong tussen twee ringen met daarna een vlak stuk is een getrapte toren: rechtop, geen schuin dak
-      prof.sort((a, b) => b[0] - a[0]); const trap = []; let vh = hb, vr = .95; prof.forEach(([r, h], i) => { const na = prof[i + 1]?.[1] ?? ht; if (h - vh > Math.max(3.5, (ht - hb) / n * 2) && na - h < (h - vh) * .45 && r > .25) { const rw = Math.min(vr, r + .5 / n); trap.push([rw, vh + .02, false], [rw, h, true]); } else trap.push([r, h, false]); vh = h; vr = r; }); prof = trap; } else if (!kerk) continue;
+      prof.sort((a, b) => b[0] - a[0]); const trap = []; let vh = hb, vr = .95; prof.forEach(([r, h], i) => { const na = prof[i + 1]?.[1] ?? ht; if (h - vh > Math.max(3.5, (ht - hb) / n * 2) && na - h < (h - vh) * .45 && r > .25) { const rw = Math.min(vr, r + .5 / n); trap.push([rw, vh + .02, false], [rw, h, true]); } else trap.push([r, h, false]); vh = h; vr = r; });
+      // onder een rechte stenen geleding zit nooit een leien dak: die steile stukken zijn ook muur
+      const lw = trap.findLastIndex(k => k[2]); for (let i = 1; i < lw; i++) if (!trap[i][2] && trap[i][1] - trap[i - 1][1] > 1.5 && trap[i][1] - trap[i - 1][1] > (trap[i - 1][0] - trap[i][0]) * a * 2.2) trap[i][2] = true; if (lw > 0 && trap[0][1] - hb > 1.5) trap[0][2] = true; prof = trap; } else if (!kerk) continue;
     uit.push({ soort: 'toren', mid, A, B, hb, ht: plat ? hb : ht, plat, prof, slank, cel: l }); }
   uit.schip = slank ? 0 : (() => { const l = cellen.filter(c => c.h === c.h && !c.m && !buur(c).some(n => n.m)).map(c => c.h).sort((a, b) => a - b); return l.length ? q(l, .985) : schip; })(); return uit;
 }
