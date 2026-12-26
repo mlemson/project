@@ -10,14 +10,14 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798296858';
-import { vindAutos } from './auto.js?v=1798296858';
-import { dakNet } from './dak.js?v=1798296858';
-import { zoekDingen } from './dingen.js?v=1798296858';
-import { vindTorens } from './toren.js?v=1798296858';
-import { straatmodel, samen } from './straatmodellen.js?v=1798296858';
-import { vindTafels, vindLuifels, vindParasols, bladerdek } from './terras.js?v=1798296858';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798296858';
+import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798296983';
+import { vindAutos } from './auto.js?v=1798296983';
+import { dakNet } from './dak.js?v=1798296983';
+import { zoekDingen } from './dingen.js?v=1798296983';
+import { vindTorens } from './toren.js?v=1798296983';
+import { straatmodel, samen } from './straatmodellen.js?v=1798296983';
+import { vindTafels, vindLuifels, vindParasols, bladerdek } from './terras.js?v=1798296983';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798296983';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -204,7 +204,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798296858')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798296983')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -916,21 +916,24 @@ function stoepranden() {
 }
 /* ---- kerktorens: romp en spits uit de ruwe hoogtemeting, in plaats van het afgekapte model ---- */
 function bouwTorens() {
-  const f = W.df; if (!f) return; const { R, nul } = W, st = f.s, tel = [];
+  const f = W.df; if (!f) return; const { R, nul } = W, st = f.s, tel = [], kerken = W.panden.filter(p => p.st === 3 && p.kader);
+  // een toren staat vaak als los pand in de BAG: smal, hoog, zonder adres en tegen een kerk aan
+  for (const p of W.panden) { if (!p.kader || p.st === 3 && p.opp > 260 || p.opp > 330 || p.opp < 6) continue; const naam = `${p.osm?.building || ''} ${p.osm?.man_made || ''}`, k = kerken.find(k => k !== p && p.rr.some(q => q[0] > k.kader[0] - 2 && q[0] < k.kader[2] + 2 && q[1] > k.kader[1] - 2 && q[1] < k.kader[3] + 2 && (inVeelhoek(q, k.rr) || k.rr.some((a, i) => { const b = k.rr[(i + 1) % k.rr.length], ex = b[0] - a[0], ey = b[1] - a[1], t = clamp(((q[0] - a[0]) * ex + (q[1] - a[1]) * ey) / (ex * ex + ey * ey || 1), 0, 1); return Math.hypot(q[0] - a[0] - ex * t, q[1] - a[1] - ey * t) < 1.5; })))); if ((k || /tower/.test(naam)) && !(W.vbo?.get(p.id)?.length) && p.H > 13 && p.H > Math.sqrt(p.opp) * 1.5) { p.los = k || p; p.st = 3; p.soort = 'kerk'; p.bron = 'vorm en ligging'; } }
   for (const p of W.panden) {
     const kerk = p.st === 3; if (p.weg || !p.kader || !(p.rr?.length > 2) || !kerk && (p.opp > 260 || p.H < 6) || p.opp < 9) continue; const cellen = [], [x0, y0, x1, y1] = p.kader; if (Math.min(x0, y0) < -R + 1 || Math.max(x1, y1) > R - 1 || (x1 - x0) * (y1 - y0) > 12000) continue; let top = -1e9;
     for (let j = Math.floor((R - y1) / st); j <= (R - y0) / st; j++) for (let i = Math.floor((x0 + R) / st); i <= (x1 + R) / st; i++) { const x = -R + (i + .5) * st, y = R - (j + .5) * st; if (!inVeelhoek([x, y], p.rr)) continue; const v = f.a[j * f.n + i], h = v === v ? v - p.grond : NaN; if (h > top) top = h; cellen.push({ x, y, h }); }
-    if (!kerk && top < p.H + 5) continue; let lang = 0, as = [1, 0]; p.rr.forEach((a, i) => { const b = p.rr[(i + 1) % p.rr.length], d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d > lang) { lang = d; as = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; } });
-    const l = vindTorens({ cellen, as, opp: p.opp, kerk }).filter(t => { const g = t.cel.reduce((a, c) => a + (groen2(c.x, c.y) ?? 0), 0) / t.cel.length; if (g > .17 && !t.slank) return false; const fout = [], md = []; for (const c of t.cel) { const h = dakHoogte(p, c.x, c.y), d = h === null ? null : h + nul - p.grond; if (d !== null) md.push(d); if (c.h === c.h) fout.push(d === null ? 9 : Math.abs(d - c.h)); } fout.sort((a, b) => a - b); return t.soort === 'ruiter' || !md.length || fout[fout.length >> 1] > 1 || Math.abs(t.ht - Math.max(...md)) > 1.8; }); if (!l.length) continue;
-    const schip = l.schip ?? 0, K = kleurBouw(), g0 = p.grond - nul, muur = W.batches[p.bi].muur.geometry.attributes, dak = W.batches[p.bi].dak.geometry.attributes.position, kl = [0, 1, 2].map(i => muur.color.array[p.muur[0] * 3 + i]), era = Math.max(0, Math.floor((muur.aS.array[p.muur[0] * 4 + 1] || 0) / 10)), seed = muur.aS.array[p.muur[0] * 4 + 2] || .5, mp = [], mn = [], mw = [], ms = []; p.toren = [];
+    if (!kerk && (top < p.H + 6 || top < 18 || top < Math.sqrt(p.opp) * 2.4)) continue; let lang = 0, as = [1, 0]; p.rr.forEach((a, i) => { const b = p.rr[(i + 1) % p.rr.length], d = Math.hypot(b[0] - a[0], b[1] - a[1]); if (d > lang) { lang = d; as = [(b[0] - a[0]) / d, (b[1] - a[1]) / d]; } });
+    const l = vindTorens({ cellen, as, opp: p.opp, kerk, los: !!p.los }).filter(t => { if (p.los) return true; const g = t.cel.reduce((a, c) => a + (groen2(c.x, c.y) ?? 0), 0) / t.cel.length; if (g > .17 && !t.slank) return false; const fout = [], md = []; for (const c of t.cel) { const h = dakHoogte(p, c.x, c.y), d = h === null ? null : h + nul - p.grond; if (d !== null) md.push(d); if (c.h === c.h) fout.push(d === null ? 9 : Math.abs(d - c.h)); } fout.sort((a, b) => a - b); return t.soort === 'ruiter' || !md.length || fout[fout.length >> 1] > 1 || Math.abs(t.ht - Math.max(...md)) > 1.8; }); if (!l.length) continue;
+    const schip = l.schip ?? 0, K = kleurBouw(), g0 = p.grond - nul, muur = W.batches[p.bi].muur.geometry.attributes, dak = W.batches[p.bi].dak.geometry.attributes.position, bron = p.los || p, kl = [0, 1, 2].map(i => W.batches[bron.bi].muur.geometry.attributes.color.array[bron.muur[0] * 3 + i]), era = Math.max(0, Math.floor((muur.aS.array[p.muur[0] * 4 + 1] || 0) / 10)), seed = muur.aS.array[p.muur[0] * 4 + 2] || .5, mp = [], mn = [], mw = [], ms = []; p.toren = [];
     for (const t of l) {
       const [mx, my] = t.mid, co = as[0], si = as[1], a = t.A / 2, b = t.B / 2, pt = (u, v) => [mx + u * co - v * si, my + u * si + v * co], lei = LIN(['#3d434a', '#41474b', '#4a4d4f'][h01(mx, my) * 3 | 0]), lood = LIN('#8d9193'), steen = LIN('#b9b0a0'), donker = LIN('#16181a'), ring = (ru, rv, h, vier) => Array.from({ length: 8 }, (_, i) => { const w = i / 8 * 6.28319 + .3927, c = Math.cos(w), s = Math.sin(w), m = vier ? 1 / Math.max(Math.abs(c), Math.abs(s)) : 1.04, [x, y] = pt(c * m * ru, s * m * rv); return [x, h, -y]; });
-      const spits = (lv, k) => { for (let i = 0; i < lv.length - 1; i++) for (let j = 0; j < 8; j++) { const n = (j + 1) % 8, c = k.map(v => v * (.9 + .16 * h01(j, i + mx))); K.v4(lv[i][j], lv[i][n], lv[i + 1][n], lv[i + 1][j], c); } };
+      const spits = (lv, k0) => { for (let i = 0; i < lv.length - 1; i++) for (let j = 0; j < 8; j++) { const n = (j + 1) % 8, k = lv[i + 1].wand ? steen.map(v => v * .8) : k0, c = k.map(v => v * (.9 + .16 * h01(j, i + mx))); K.v4(lv[i][j], lv[i][n], lv[i + 1][n], lv[i + 1][j], c); } };
       if (t.soort === 'ruiter') { const voet = (dakHoogte(p, mx, my) ?? g0 + schip) - .6, tp = g0 + t.ht, bh = voet + .6 + (tp - voet - .6) * .42; K.blok(mx, my, t.A, t.B, voet, bh, lood, co, si); for (const s of [-1, 1]) { K.blok(...pt(s * (a + .01), 0), .03, t.B * .5, bh - (bh - voet) * .5, bh - .2, donker, co, si); K.blok(...pt(0, s * (b + .01)), t.A * .5, .03, bh - (bh - voet) * .5, bh - .2, donker, co, si); } spits([ring(a * 1.18, b * 1.18, bh, true), ring(a * .5, b * .5, bh + (tp - bh) * .35), ring(.04, .04, tp)], lei); K.blok(mx, my, .05, .05, tp - .1, tp + .8, donker, co, si); p.toren.push(t); continue; }
       const hb = g0 + t.hb, ht = g0 + t.ht;
       // restanten van het afgekapte model opruimen: vlakken in de toren weg, uitsteeksels ernaast tot schiphoogte terug
       const bin = (x, z, m) => { const dx = x - mx, dy = -z - my; return Math.abs(dx * co + dy * si) < a + m && Math.abs(dy * co - dx * si) < b + m; };
-      for (const [at, rg] of [[muur.position, p.muur], [dak, p.dak]]) { const A = at.array; for (let i = rg[0]; i < rg[0] + rg[1]; i += 3) { const o = i * 3; if ([0, 3, 6].every(k => bin(A[o + k], A[o + k + 2], .8))) { wisVlak(at, i, 3); continue; } for (const k of [0, 3, 6]) if (A[o + k + 1] > g0 + schip + .8 && bin(A[o + k], A[o + k + 2], 2.2)) A[o + k + 1] = g0 + schip; } at.needsUpdate = true; }
+      for (const [at, rg] of [[muur.position, p.muur], [dak, p.dak]]) { const A = at.array; for (let i = rg[0]; i < rg[0] + rg[1]; i += 3) { const o = i * 3; if (p.los || t.slank && t.cel.length * st * st > p.opp * .6 || [0, 3, 6].every(k => bin(A[o + k], A[o + k + 2], .8))) { wisVlak(at, i, 3); continue; } for (const k of [0, 3, 6]) if (A[o + k + 1] > g0 + schip + .8 && bin(A[o + k], A[o + k + 2], 5)) A[o + k + 1] = g0 + schip; } at.needsUpdate = true; }
+      if (p.dr) p.dr = p.dr.filter(q => !p.los && ![[0, 1, 2], [3, 4, 5]].some(k => bin(q[k[0]], -q[k[1]], q[k[2]] > schip + .8 ? 5 : .6)));
       const e = .05, H4 = [[-a - e, -b - e], [a + e, -b - e], [a + e, b + e], [-a - e, b + e]].map(q => pt(...q)); H4.forEach((q, i) => { const w = H4[(i + 1) % 4], len = Math.hypot(w[0] - q[0], w[1] - q[1]), n = [(w[1] - q[1]) / len, -(w[0] - q[0]) / len]; for (const [z, h] of [[q, 0], [w, 0], [w, 1], [q, 0], [w, 1], [q, 1]]) { mp.push(z[0], h ? hb : g0 - 1.2, -z[1]); mn.push(n[0], 0, -n[1]); mw.push(z === q ? 0 : len, h ? t.hb : -1.2, len, t.hb); ms.push(0, 3 + era * 10, seed, 0); }
         // galmgaten en wijzerplaat, alleen waar de gevel boven het schip uitkomt
         const rx = (w[0] - q[0]) / len, ry = (w[1] - q[1]) / len, vr = inMasker(W.pandAlles, (q[0] + w[0]) / 2 + n[0] * 2, (q[1] + w[1]) / 2 + n[1] * 2) ? schip + .8 : 3, pl = (u, y, d) => [q[0] + rx * u + n[0] * d, g0 + y, -(q[1] + ry * u + n[1] * d)], gw = clamp(len * .16, .55, 1.25), gh = clamp((t.hb - vr) * .28, 1.2, gw * 3), y1 = t.hb - clamp(t.hb * .035, .6, 1.3); if (y1 - gh < vr) return;
@@ -938,7 +941,7 @@ function bouwTorens() {
         const cr = clamp(len * .15, .55, 1.25), cy2 = y1 - gh - cr * 1.7; if (kerk && t.hb > 12 && cy2 - cr > vr) { for (const [r0, d, k] of [[cr, .05, LIN('#c9a24a')], [cr * .93, .07, LIN('#1b222b')]]) for (let j = 0; j < 20; j++) { const A1 = j / 20 * 6.28319, B1 = (j + 1) / 20 * 6.28319, o = pl(len / 2, cy2, d), c = pl(len / 2 + Math.cos(A1) * r0, cy2 + Math.sin(A1) * r0, d), z = pl(len / 2 + Math.cos(B1) * r0, cy2 + Math.sin(B1) * r0, d); K.v4(o, c, z, z, k); } const goud = LIN('#d8b45a'), streep = (hoek, r0, r1, b2, d) => { const c = Math.sin(hoek), s = Math.cos(hoek), z = (r, w2) => pl(len / 2 + c * r + s * w2, cy2 + s * r - c * w2, d); K.v4(z(r0, -b2), z(r0, b2), z(r1, b2), z(r1, -b2), goud); }; for (let j = 0; j < 12; j++) streep(j / 12 * 6.28319, cr * .74, cr * .88, .035, .085); streep(5.3, -.1, cr * .5, .05, .1); streep(1.05, -.1, cr * .75, .035, .11); } });
       K.blok(mx, my, t.A + .5, t.B + .5, hb - .28, hb + .02, steen, co, si);
       if (t.plat) { for (const s of [-1, 1]) { K.blok(...pt(s * a, 0), .28, t.B + .3, hb, hb + .95, steen, co, si); K.blok(...pt(0, s * b), t.A + .3, .28, hb, hb + .95, steen, co, si); } }
-      else { const steil = (t.ht - t.hb) / Math.min(a, b) > 2.1, lv = [ring(a + .22, b + .22, hb + .02, true)]; for (const [r, h] of t.prof) { const y = g0 + h; if (y > lv.at(-1)[0][1] + .3) lv.push(ring(a * r, b * r, y, !steil)); } if (steil && lv.length === 1) lv.push(ring(a * .72, b * .72, hb + (ht - hb) * .22)); lv.push(ring(.05, .05, ht, !steil)); spits(lv, lei); const goud = LIN('#b8923f'); K.blok(mx, my, .07, .07, ht - .3, ht + 1.7, donker, co, si); K.blok(mx, my, .3, .3, ht + .25, ht + .55, goud, co, si); K.blok(mx, my, .7, .05, ht + 1.15, ht + 1.23, donker, co, si); }
+      else { const steil = (t.ht - t.hb) / Math.min(a, b) > 2.1, lv = [ring(a + .22, b + .22, hb + .02, true)]; for (const [r, h, w] of t.prof) { const y = g0 + h; if (y > lv.at(-1)[0][1] + (t.prof.some(q => q[2]) ? .01 : .3)) { const l = ring(a * r, b * r, y, !steil); l.wand = w; lv.push(l); } } if (steil && lv.length === 1) lv.push(ring(a * .72, b * .72, hb + (ht - hb) * .22)); lv.push(ring(.05, .05, ht, !steil)); spits(lv, lei); const goud = LIN('#b8923f'); K.blok(mx, my, .07, .07, ht - .3, ht + 1.7, donker, co, si); K.blok(mx, my, .3, .3, ht + .25, ht + .55, goud, co, si); K.blok(mx, my, .7, .05, ht + 1.15, ht + 1.23, donker, co, si); }
       p.toren.push(t); }
     if (mp.length) { const n = mp.length / 3, c = []; for (let i = 0; i < n; i++) c.push(...kl); const fk = []; kleur.set(SOORT[p.soort][2]); for (let i = 0; i < n; i++) fk.push(kleur.r, kleur.g, kleur.b); const m = new THREE.Mesh(maakGeo(mp, mn, { color: [c, 3], aW: [mw, 4], aS: [ms, 4], aF: [fk, 3], aG: [new Float32Array(n * 4), 4] }), M.muur); m.castShadow = m.receiveShadow = true; m.userData.soort = 'muur'; m.userData.toren = p; W.G.pand.add(m); p.torenM = m; (p.extra ||= []).push({ m, s: 0, c: n }); }
     if (K.P.length) { const m = new THREE.Mesh(maakGeo(K.P, K.N, { color: [K.C, 3] }), M.opbouw); m.castShadow = m.receiveShadow = true; W.G.opbouw.add(m); (p.extra ||= []).push({ m, s: 0, c: K.P.length / 3 }); }
@@ -947,7 +950,7 @@ function bouwTorens() {
   if (tel.length) klok.push('torens: ' + tel.join(' | '));
 }
 /* De toren krijgt dezelfde steenkleur als de kerk, ook als die later uit de foto's komt */
-function torenKleur(p) { if (!p.torenM) return; const c = W.batches[p.bi].muur.geometry.attributes.color.array, o = p.muur[0] * 3, a = p.torenM.geometry.attributes.color; for (let i = 0; i < a.count; i++) a.setXYZ(i, c[o], c[o + 1], c[o + 2]); a.needsUpdate = true; }
+function torenKleur(p) { if (!p.torenM) return; const c = W.batches[(p.eigenKleur ? p : p.los || p).bi].muur.geometry.attributes.color.array, o = (p.eigenKleur ? p : p.los || p).muur[0] * 3, a = p.torenM.geometry.attributes.color; for (let i = 0; i < a.count; i++) a.setXYZ(i, c[o], c[o + 1], c[o + 2]); a.needsUpdate = true; }
 /* Wat boven het gemodelleerde dak uitsteekt volgens de hoogtemeting: schoorstenen, dakkapellen, liftopbouwen, installaties */
 function bouwOpbouw() {
   const f = W.df; if (!f) return; const { R } = W, st = f.s, P = [], N = [], C = [], reeks = [], tel = [0, 0, 0], v3 = (a, b, c, k) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [c[0] - a[0], c[1] - a[1], c[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], l = Math.hypot(...n) || 1; for (const p of [a, b, c]) { P.push(...p); N.push(n[0] / l, n[1] / l, n[2] / l); C.push(...k); } }, vlak = (a, b, c, d, k) => { v3(a, b, c, k); v3(a, c, d, k); };
