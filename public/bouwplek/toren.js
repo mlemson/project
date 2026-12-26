@@ -4,7 +4,7 @@
 export function vindTorens({ cellen, as, opp, kerk, los = false, stap = .5 }) {
   const q = (l, f) => l[Math.max(0, Math.min(l.length - 1, Math.floor(l.length * f)))], vast = cellen.filter(c => c.h === c.h && c.h > 2.5), hs = vast.map(c => c.h).sort((a, b) => a - b), uit = []; if (hs.length < 12) return uit;
   const slank = los || opp < 130, top0 = hs.at(-1), schip = slank ? 0 : q(hs, .8), drempel = slank ? Math.max(3, q(hs, .35) * .6) : schip + Math.max(2.6, schip * .14); if (top0 < drempel) return uit;
-  const kaart = new Map(), sl = (i, j) => i + '|' + j; for (const c of cellen) { c.i = Math.round(c.x / stap); c.j = Math.round(c.y / stap); c.m = c.h > drempel; c.g = 0; kaart.set(sl(c.i, c.j), c); }
+  const kaart = new Map(), sl = (i, j) => i + '|' + j; for (const c of cellen) { c.i ??= Math.floor(c.x / stap); c.j ??= Math.floor(c.y / stap); c.m = c.h > drempel; c.g = 0; kaart.set(sl(c.i, c.j), c); }
   const buur = c => { const l = []; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) if (a || b) { const n = kaart.get(sl(c.i + a, c.j + b)); if (n) l.push(n); } return l; };
   for (let k = 0; k < 3; k++) { const e = cellen.filter(c => !c.m && c.h !== c.h && buur(c).filter(n => n.m).length >= 3); for (const c of e) c.m = true; }   // lei en koper slikken de laser: gaten opvullen
   let g = 0; for (const c0 of cellen) { if (!c0.m || c0.g) continue; const l = [c0]; c0.g = ++g; for (let k = 0; k < l.length; k++) for (const n of buur(l[k])) if (n.m && !n.g) { n.g = g; l.push(n); } const mv = l.filter(c => c.h === c.h); if (mv.length < 3) continue;
