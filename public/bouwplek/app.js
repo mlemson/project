@@ -10,12 +10,12 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798293287';
-import { vindAutos } from './auto.js?v=1798293287';
-import { dakNet } from './dak.js?v=1798293287';
-import { zoekDingen } from './dingen.js?v=1798293287';
-import { straatmodel, samen } from './straatmodellen.js?v=1798293287';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798293287';
+import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798293408';
+import { vindAutos } from './auto.js?v=1798293408';
+import { dakNet } from './dak.js?v=1798293408';
+import { zoekDingen } from './dingen.js?v=1798293408';
+import { straatmodel, samen } from './straatmodellen.js?v=1798293408';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798293408';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -202,7 +202,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798293287')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798293408')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -1058,7 +1058,9 @@ function terrassen(u, bezet) {
     if (!b) continue; const r = [b.pt(b.t0, .05), b.pt(b.t1, .05), b.pt(b.t1, b.d), b.pt(b.t0, b.d)]; uit.push(r); const z = h01(p.mid[0], p.mid[1]), q = b.pt((b.t0 + b.t1) / 2, Math.min(b.d - 1.05, 1.9)); if (b.d > 2.4 && !u?.kist.some(k => k.zit && Math.hypot(k.x - q[0], k.y - q[1]) < 6)) zit.push({ x: q[0], y: q[1], a: Math.atan2(b.e[1], b.e[0]), s: z < .55 ? 0 : 1 }); }
   for (const k of u?.kist || []) if (k.zit) zit.push({ x: k.x, y: k.y, a: Math.atan2(k.si, k.co), s: h01(k.x, k.y) < .4 ? 0 : 1 });
   // terrassen van horeca die op de kaart staan ingetekend: 2,9 m tussen de tafels, 1,3 m van alles vandaan
-  let cafe = 0; for (const v of buiten) { const xs = v.map(q => q[0]), ys = v.map(q => q[1]); let a = 0, bl = 0; v.forEach((q, i) => { const w = v[(i + 1) % v.length], l = Math.hypot(w[0] - q[0], w[1] - q[1]); if (l > bl) { bl = l; a = Math.atan2(w[1] - q[1], w[0] - q[0]); } }); const co = Math.cos(a), si = Math.sin(a), mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2; let n = 0; for (let j = -8; j < 9; j++) for (let i = -8; i < 9 && n < 40; i++) { const x = mx + (i * 2.9 + (j & 1) * 1.45) * co - j * 2.3 * si, y = my + (i * 2.9 + (j & 1) * 1.45) * si + j * 2.3 * co; if (!inVeelhoek([x, y], v) || !vrij(x, y) || inMasker(W.pandAlles, x + .9, y) || inMasker(W.pandAlles, x - .9, y)) continue; zit.push({ x, y, a, s: 2 }); n++; cafe++; } }
+  let cafe = 0; const horeca = (W.osm?.zaak || []).filter(z => /cafe|restaurant|bar|pub|biergarten|ice_cream|fast_food|food_court/.test(z.t.amenity || '')).map(z => z.p); for (const p of W.panden) if (p.soort === 'horeca') horeca.push(p.mid);
+  for (const t of u?.terras || []) for (const q of t) if (horeca.some(h => Math.hypot(h[0] - q.x, h[1] - q.y) < 38) && !inMasker(W.pandAlles, q.x, q.y)) { zit.push({ x: q.x, y: q.y, a: q.a, s: q.h > 1.7 ? (h01(t[0].x, t[0].y) < .5 ? 0 : 2) : 1 }); cafe++; }
+  for (const v of buiten) { const xs = v.map(q => q[0]), ys = v.map(q => q[1]); let a = 0, bl = 0; v.forEach((q, i) => { const w = v[(i + 1) % v.length], l = Math.hypot(w[0] - q[0], w[1] - q[1]); if (l > bl) { bl = l; a = Math.atan2(w[1] - q[1], w[0] - q[0]); } }); const co = Math.cos(a), si = Math.sin(a), mx = (Math.min(...xs) + Math.max(...xs)) / 2, my = (Math.min(...ys) + Math.max(...ys)) / 2; let n = 0; for (let j = -8; j < 9; j++) for (let i = -8; i < 9 && n < 40; i++) { const x = mx + (i * 2.9 + (j & 1) * 1.45) * co - j * 2.3 * si, y = my + (i * 2.9 + (j & 1) * 1.45) * si + j * 2.3 * co; if (!inVeelhoek([x, y], v) || !vrij(x, y) || inMasker(W.pandAlles, x + .9, y) || inMasker(W.pandAlles, x - .9, y)) continue; zit.push({ x, y, a, s: 2 }); n++; cafe++; } }
   W.terras = uit;
   zetZitjes(zit); return [uit.length, cafe];
 }
@@ -1112,7 +1114,7 @@ function bouwStraat() {
   if (f0) try {
     const { n, s: st } = f0, H = new Float32Array(n * n); for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const v = f0.a[j * n + i]; H[j * n + i] = v === v ? v - W.hoogteRD(-R + (i + .5) * st, R - (j + .5) * st) : 0; }
     const rails = W.bgt.spoor.flatMap(lijnen).map(lok).flatMap(l => l.slice(1).map((b, i) => { const a = l[i], d = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, x = -(b[1] - a[1]) / d * 3.6, y = (b[0] - a[0]) / d * 3.6; return [[[a[0] + x, a[1] + y], [b[0] + x, b[1] + y], [b[0] - x, b[1] - y], [a[0] - x, a[1] - y]]]; })), pol = l => l.flatMap(polygonen).map(pg => pg.map(lok));
-    u = W.dingen = zoekDingen({ n, s: st, R, H, groen: groen2, bezet, pand: masker(W.panden.map(p => p.voet.map(lok)), n, R), weg: masker(pol(W.bgt.wegdeel.filter(rijweg)), n, R), taboe: masker([...pol(W.bgt.waterdeel), ...pol(W.bgt.overbruggingsdeel), ...bebouwd.map(r => [r]), ...rails], n, R),
+    u = W.dingen = zoekDingen({ n, s: st, R, H, groen: groen2, bezet, pand: masker(W.panden.map(p => p.voet.map(lok)), n, R), weg: masker(pol(W.bgt.wegdeel.filter(f => rijweg(f) && !/voetgangersgebied|woonerf/.test(f.properties.functie || ''))), n, R), plein: masker(pol(W.bgt.wegdeel.filter(f => /voet|woonerf/.test(f.properties.functie || ''))), n, R), taboe: masker([...pol(W.bgt.waterdeel), ...pol(W.bgt.overbruggingsdeel), ...bebouwd.map(r => [r]), ...rails], n, R),
       tussen: v => { for (const q of v.daken) merk([...q.r, q.r[0]]); eg = erfgrenzen(bezet); return [...eg.schutting, ...eg.haag]; } });
   } catch (e) { console.warn(e); klok.push('FOUT dingen ' + e.message); }
   if (u) {
