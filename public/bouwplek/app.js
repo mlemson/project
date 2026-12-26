@@ -10,13 +10,13 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798295620';
-import { vindAutos } from './auto.js?v=1798295620';
-import { dakNet } from './dak.js?v=1798295620';
-import { zoekDingen } from './dingen.js?v=1798295620';
-import { straatmodel, samen } from './straatmodellen.js?v=1798295620';
-import { vindTafels, vindLuifels, vindParasols, bladerdek } from './terras.js?v=1798295620';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798295620';
+import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798296124';
+import { vindAutos } from './auto.js?v=1798296124';
+import { dakNet } from './dak.js?v=1798296124';
+import { zoekDingen } from './dingen.js?v=1798296124';
+import { straatmodel, samen } from './straatmodellen.js?v=1798296124';
+import { vindTafels, vindLuifels, vindParasols, bladerdek } from './terras.js?v=1798296124';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798296124';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -203,7 +203,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798295620')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798296124')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -1130,8 +1130,9 @@ function bouwStraat() {
     zet(modelGeo(straatmodel('nietje'), true), M.opbouw, rek);
   }
   const fl = Math.round(R * 4), lijnvak = new Uint8Array(fl * fl), bezet = (x, y) => { const i = (x + R) * 2 | 0, j = (R - y) * 2 | 0; return i < 0 || j < 0 || i >= fl || j >= fl || !!lijnvak[j * fl + i]; }, merk = l => { for (let i = 0; i < l.length - 1; i++) { const d = Math.hypot(l[i + 1][0] - l[i][0], l[i + 1][1] - l[i][1]), k = Math.max(1, Math.ceil(d / .4)); for (let t = 0; t <= k; t++) { const x = l[i][0] + (l[i + 1][0] - l[i][0]) * t / k, y = l[i][1] + (l[i + 1][1] - l[i][1]) * t / k, a = (x + R) * 2 | 0, b = (R - y) * 2 | 0; for (let u = -1; u < 2; u++) for (let v = -1; v < 2; v++) if (a + u >= 0 && b + v >= 0 && a + u < fl && b + v < fl) lijnvak[(b + v) * fl + a + u] = 1; } } };
+  const pleinM = masker(W.bgt.wegdeel.filter(f => /voetgangersgebied|woonerf/.test(f.properties.functie || '')).flatMap(polygonen).map(pg => pg.map(lok)), W.n, R);   // op een plein meet je parasols, geen hek
   const band = (soort, mat, h0, d, extra = [], min = .4, max = 2.8) => {
-    const P = [], I = [], alle = extra.slice(); for (const f of W.bgt.scheiding_lijn) if (soort?.test(f.properties.plus_type || f.properties.type || '')) alle.push(...lijnen(f).map(lok)); { const had = new Set(); for (const e of alle) { const dd = e.b || d, q = (e.l || e).filter((p, i, l) => !i || Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) > .04), h = e.h || gemetenHoogte(q, h0, min, max); if (q.length < 2) continue; merk(q); const rond = q.length > 3 && Math.hypot(q[0][0] - q.at(-1)[0], q[0][1] - q.at(-1)[1]) < .06, rn = q.slice(1).map((p, i) => { const l = Math.hypot(p[0] - q[i][0], p[1] - q[i][1]) || 1; return [-(p[1] - q[i][1]) / l, (p[0] - q[i][0]) / l]; }), hoekn = i => { const a = rn[i - 1] || (rond ? rn.at(-1) : rn[0]), b = rn[i] || (rond ? rn[0] : rn.at(-1)), k = 1 + a[0] * b[0] + a[1] * b[1]; return k < .35 ? b.map(v => v * dd / 2) : [(a[0] + b[0]) / k * dd / 2, (a[1] + b[1]) / k * dd / 2]; }; for (let i = 0; i < q.length - 1; i++) { const len = Math.hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1]), s = Math.max(1, Math.ceil(len / 4)); if (!len) continue; const sl = [q[i], q[i + 1]].map(a => a.map(v => Math.round(v * 20)).join()).sort().join(' '); if (had.has(sl)) continue; had.add(sl); const n0 = hoekn(i), n1 = hoekn(i + 1);
+    const P = [], I = [], alle = extra.slice(); for (const f of W.bgt.scheiding_lijn) if (soort?.test(f.properties.plus_type || f.properties.type || '')) alle.push(...lijnen(f).map(lok)); { const had = new Set(); for (const e of alle) { const dd = e.b || d, q = (e.l || e).filter((p, i, l) => !i || Math.hypot(p[0] - l[i - 1][0], p[1] - l[i - 1][1]) > .04), h = e.h || (max < 5 && q.some(p => inMasker(pleinM, ...p) || inMasker(pleinM, p[0] + 1.2, p[1]) || inMasker(pleinM, p[0] - 1.2, p[1])) ? Math.min(h0, 1.1) : gemetenHoogte(q, h0, min, max)); if (q.length < 2) continue; merk(q); const rond = q.length > 3 && Math.hypot(q[0][0] - q.at(-1)[0], q[0][1] - q.at(-1)[1]) < .06, rn = q.slice(1).map((p, i) => { const l = Math.hypot(p[0] - q[i][0], p[1] - q[i][1]) || 1; return [-(p[1] - q[i][1]) / l, (p[0] - q[i][0]) / l]; }), hoekn = i => { const a = rn[i - 1] || (rond ? rn.at(-1) : rn[0]), b = rn[i] || (rond ? rn[0] : rn.at(-1)), k = 1 + a[0] * b[0] + a[1] * b[1]; return k < .35 ? b.map(v => v * dd / 2) : [(a[0] + b[0]) / k * dd / 2, (a[1] + b[1]) / k * dd / 2]; }; for (let i = 0; i < q.length - 1; i++) { const len = Math.hypot(q[i + 1][0] - q[i][0], q[i + 1][1] - q[i][1]), s = Math.max(1, Math.ceil(len / 4)); if (!len) continue; const sl = [q[i], q[i + 1]].map(a => a.map(v => Math.round(v * 20)).join()).sort().join(' '); if (had.has(sl)) continue; had.add(sl); const n0 = hoekn(i), n1 = hoekn(i + 1);
       for (let k = 0; k < s; k++) { const u = [k / s, (k + 1) / s].map(t => [q[i][0] + (q[i + 1][0] - q[i][0]) * t, q[i][1] + (q[i + 1][1] - q[i][1]) * t]); if (!bin(u[0]) || !bin(u[1])) continue; const o = P.length / 3; for (let w = 0; w < 2; w++) { const e = u[w], t = (k + w) / s, nx = n0[0] + (n1[0] - n0[0]) * t, ny = n0[1] + (n1[1] - n0[1]) * t, y = W.hoogteRD(...e) - W.nul; P.push(e[0] + nx, y - .3, -e[1] - ny, e[0] + nx, y + h, -e[1] - ny, e[0] - nx, y + h, -e[1] + ny, e[0] - nx, y - .3, -e[1] + ny); } for (const [a, b] of [[0, 1], [1, 2], [2, 3]]) I.push(o + a, o + b, o + 4 + a, o + b, o + 4 + b, o + 4 + a); } } } }
     if (P.length) { let g = maakGeo(P, null, {}, I).toNonIndexed(); g.computeVertexNormals(); const m = new THREE.Mesh(g, mat); m.castShadow = m.receiveShadow = true; m.userData.eigen = mat; W.G.straat.add(m); }
   };
