@@ -10,13 +10,13 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798295477';
-import { vindAutos } from './auto.js?v=1798295477';
-import { dakNet } from './dak.js?v=1798295477';
-import { zoekDingen } from './dingen.js?v=1798295477';
-import { straatmodel, samen } from './straatmodellen.js?v=1798295477';
-import { vindTafels, vindLuifels, vindParasols, bladerdek } from './terras.js?v=1798295477';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798295477';
+import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798295620';
+import { vindAutos } from './auto.js?v=1798295620';
+import { dakNet } from './dak.js?v=1798295620';
+import { zoekDingen } from './dingen.js?v=1798295620';
+import { straatmodel, samen } from './straatmodellen.js?v=1798295620';
+import { vindTafels, vindLuifels, vindParasols, bladerdek } from './terras.js?v=1798295620';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798295620';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -203,7 +203,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798295477')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798295620')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -373,7 +373,7 @@ M.lichtvlek = (() => { const c = document.createElement('canvas'); c.width = c.h
 M.zon = (() => { const c = document.createElement('canvas'); c.width = 192; c.height = 320; const g = c.getContext('2d'); g.fillStyle = '#0a0d13'; g.fillRect(0, 0, 192, 320); for (let j = 0; j < 10; j++) for (let i = 0; i < 6; i++) { const v = (i * 7 + j * 5) % 4; g.fillStyle = ['#12161f', '#131822', '#10141c', '#141a25'][v]; g.fillRect(8 + i * 29.6, 8 + j * 30.6, 27.6, 28.6); } g.strokeStyle = '#ffffff14'; g.lineWidth = 1; for (let i = 0; i < 18; i++) { g.beginPath(); g.moveTo(13 + i * 9.87, 8); g.lineTo(13 + i * 9.87, 312); g.stroke(); } g.strokeStyle = '#3d434b'; g.lineWidth = 7; g.strokeRect(2, 2, 188, 316); const t = tex(c); return new THREE.MeshStandardMaterial({ map: t, roughness: .38, metalness: .1, envMapIntensity: 1.1 }); })();
 M.dakglas = new THREE.MeshStandardMaterial({ color: '#4d6273', roughness: .06, metalness: .55, envMapIntensity: 1.6, emissive: '#ffb765', emissiveIntensity: 0 });
 M.koepel = new THREE.MeshStandardMaterial({ color: '#dfe6ea', roughness: .22, metalness: .05, emissive: '#ffb765', emissiveIntensity: 0 });
-M.opbouw = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: THREE.DoubleSide });
+M.opbouw = patch(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: .8, side: THREE.DoubleSide }), '', '', 'uniform float uDagl;', ''); M.opbouw.userData.na = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '{vec3 w=vec3(.3,.55,.15);float a=dot(diffuseColor.rgb,w),b=dot(outgoingLight,w);outgoingLight=mix(outgoingLight,diffuseColor.rgb*(b/max(a,.0005)),.8*uDagl);}\n#include <opaque_fragment>'); };
 M.abri = new THREE.MeshStandardMaterial({ color: '#8fa6ad', roughness: .12, metalness: .2, transparent: true, opacity: .38, side: THREE.DoubleSide });
 M.kast = new THREE.MeshStandardMaterial({ color: '#7d857c', roughness: .7 }); M.oranje = new THREE.MeshStandardMaterial({ color: '#d9661f', roughness: .6 }); M.bord = new THREE.MeshStandardMaterial({ color: '#dfe2e3', roughness: .5, side: THREE.DoubleSide }); M.stoep = new THREE.MeshStandardMaterial({ color: '#85837d', roughness: .95, side: THREE.DoubleSide });
 M.rail = new THREE.MeshStandardMaterial({ color: '#8b7d72', roughness: .35, metalness: .7, side: THREE.DoubleSide });
@@ -1204,6 +1204,8 @@ function bouwBomen() {
     let kr = 0; for (let k = 0; k < 8; k++) { const dx = Math.cos(k * .785), dy = Math.sin(k * .785); let d = 1, vo = h; for (; d < 9 / step; d++) { const q = G[clamp(Math.round(j + dy * d), 0, n - 1) * n + clamp(Math.round(i + dx * d), 0, n - 1)]; if (q < h * .38 || q > vo + .35) break; vo = q; } kr += d; }
     const piek = Math.max(h, K[p] * .97); bomen.push({ x: -R + (i + .5) * step, y: R - (j + .5) * step, h: piek, r: clamp(kr / 8 * step * 1.05, .9, Math.max(1.3, piek * .52)) });
   }
+  // lage bollen op bestrating die niet groen zijn en niet als boom bekend staan, zijn parasols en kramen
+  if (W.bgt) { const plein = masker(W.bgt.wegdeel.filter(f => /voet|woonerf/.test(f.properties.functie || '')).flatMap(polygonen).map(pg => pg.map(lok)), n, R), bekend = [...(W.bgt.vegetatieobject_punt || []).filter(f => f.geometry.type === 'Point').map(f => lok([f.geometry.coordinates])[0]), ...(W.osm?.boom || []).map(b => b.p)]; bomen = bomen.filter(b => b.h > 4.6 || !inMasker(plein, b.x, b.y) || (groen2(b.x, b.y) ?? 0) > .16 || bekend.some(p => Math.hypot(p[0] - b.x, p[1] - b.y) < 2)); }
   // bekende bomen uit de topografie erbij als de hoogtemeting ze miste
   for (const f of W.bgt?.vegetatieobject_punt || []) {
     if (f.geometry.type !== 'Point' || !/boom/.test(f.properties.plus_type || f.properties.type || '')) continue; const [x, y] = lok([f.geometry.coordinates])[0]; if (Math.abs(x) > R - 1 || Math.abs(y) > R - 1) continue;
