@@ -46,3 +46,9 @@ Hoogtes: hekken, muurtjes, hagen en overkappingen krijgen de hoogte uit de AHN-m
 - **Daken voor het hele gebied**: per tegel van binnen naar buiten, tot 320 m van het midden.
 - **Winkels**: aantal en plek uit adressen met winkelfunctie (BAG) en zaken uit OpenStreetMap, ook als de zaak op de stoep is ingetekend. De pui komt aan de gevel die op de drukste straat uitkijkt (voetgangersgebied en doorgaande weg gaan voor woonstraat, woonstraat voor achterpad). Pui, etalage, zonwering, terras en uithangbord zijn ingetekend; de naam is echt als OpenStreetMap hem heeft.
 - **Niet gemeten gevels** krijgen de kleur van het dichtstbijzijnde gemeten huis van dezelfde soort, grootte en bouwjaar.
+
+## Losse voorwerpen en straatmodellen
+
+- `dingen.js`: alles wat volgens de hoogtemeting (AHN, 0,5 m) uitsteekt en door geen gebouw verklaard wordt, krijgt een soort: zonneveld, overkapping, schuur, haag, schutting, struik, terras of los voorwerp. Zelfde gedachte als de hoogtecontrole in de Rijssen-generator.
+- `straatmodellen.js`: terrasset, parasol, bank, afvalbak, fietsnietje, lantaarn, paaltje, schakelkast, laadpaal, kliko, rolcontainer, ondergrondse container, brievenbus en plantenbak, overgezet uit `RijssenStreetPropLibrary.cs` (eigen werk). Geen modellen uit gekochte Unity-pakketten: die mogen niet openbaar op een website staan.
+- "Strakke ondergrond" (standaard uit) tekent de grond uit de topografie; standaard is de luchtfoto de ondergrond.
