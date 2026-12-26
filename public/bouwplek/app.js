@@ -10,15 +10,15 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798305144';
-import { vindAutos } from './auto.js?v=1798305144';
-import { dakNet } from './dak.js?v=1798305144';
-import { zoekDingen } from './dingen.js?v=1798305144';
-import { vindTorens } from './toren.js?v=1798305144';
-import { vindBogen, gladheid } from './brug.js?v=1798305144';
-import { straatmodel, samen } from './straatmodellen.js?v=1798305144';
-import { vindTafels, vindLuifels, vindParasols, bladerdek } from './terras.js?v=1798305144';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798305144';
+import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798307477';
+import { vindAutos } from './auto.js?v=1798307477';
+import { dakNet } from './dak.js?v=1798307477';
+import { zoekDingen } from './dingen.js?v=1798307478';
+import { vindTorens } from './toren.js?v=1798307478';
+import { vindBogen, gladheid } from './brug.js?v=1798307478';
+import { straatmodel, samen } from './straatmodellen.js?v=1798307478';
+import { vindTafels, vindLuifels, vindParasols, bladerdek } from './terras.js?v=1798307478';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798307477';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -208,7 +208,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798305144')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798307478')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -1243,7 +1243,7 @@ function bouwMeubels() {
   }
   heel('straatdingen', () => straatDingen(zet, bin));
   if (u) heel('voorwerpen', () => { const K = kleurBouw();
-    const kliko = []; for (const q of u.kist) { const dicht2 = [2.5, 5].some(d => [0, 1, 2, 3, 4, 5, 6, 7].some(k => inMasker(W.pandAlles, q.x + Math.cos(k * .785) * d, q.y + Math.sin(k * .785) * d))); if (dicht2 && q.B < 1.05 && q.L < 2.1 && q.h > .85 && q.h < 1.4) { const n = Math.max(1, Math.round(q.L / .68)); for (let i = 0; i < n; i++) { const t = (i + .5) / n * q.L - q.L / 2; kliko.push([q.x + q.co * t, q.y + q.si * t, Math.atan2(q.si, q.co) + (h01(q.x, q.y) < .5 ? 0 : Math.PI), (h01(q.x, q.y) * 4 + i | 0) % 4]); } continue; } if (q.h < 1.25 && q.h > .5 && q.B > .9 && q.L > 1.2 && q.L < 4 && dicht2) { q.zit = true; continue; } const k = fotoKleur(q.r, 40, 190) || LIN('#7d7f7c'), g = q.r.map(p => W.hoogteRD(...p) - W.nul); K.plaat(q.r, g.map(v => v + q.h), q.h + .2, k, k.map(v => v * .8)); }
+    const kliko = [], rij = masker(W.bgt.wegdeel.filter(rijweg).flatMap(polygonen).map(pg => pg.map(lok)), W.n, R), straat = q => [3, 6, 9].some(d => [0, 1, 2, 3, 4, 5, 6, 7].some(k => inMasker(rij, q.x + Math.cos(k * .785) * d, q.y + Math.sin(k * .785) * d))); for (const q of u.kist) { const dicht2 = [2.5, 5].some(d => [0, 1, 2, 3, 4, 5, 6, 7].some(k => inMasker(W.pandAlles, q.x + Math.cos(k * .785) * d, q.y + Math.sin(k * .785) * d))); if (dicht2 && q.B < 1.05 && q.L < 2.1 && q.h > .85 && q.h < 1.4) { const n = Math.max(1, Math.round(q.L / .68)); for (let i = 0; i < n; i++) { const t = (i + .5) / n * q.L - q.L / 2; kliko.push([q.x + q.co * t, q.y + q.si * t, Math.atan2(q.si, q.co) + (h01(q.x, q.y) < .5 ? 0 : Math.PI), (h01(q.x, q.y) * 4 + i | 0) % 4]); } continue; } if (q.h < 1.25 && q.h > .5 && q.B > .9 && q.L > 1.2 && q.L < 4 && dicht2 && !straat(q)) q.zit = true; }   // de rest is niet te herkennen (vaak een auto of aanhanger van toen): liever niets dan een kaal blok
     ['kgroen', 'kgrijs', 'kblauw', 'koranje'].forEach((k, i) => { const l = kliko.filter(q => q[3] === i); zet(modelGeo(straatmodel('kliko', k)), M.opbouw, l, j => l[j][2]); });
     for (const q of u.parasol) parasol(K, q);
     K.mesh(M.opbouw, false, 'meubel'); zetZitjes(u.kist.filter(k => k.zit).map(k => ({ x: k.x, y: k.y, a: Math.atan2(k.si, k.co), s: 1 }))); });
