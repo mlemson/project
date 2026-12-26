@@ -10,14 +10,14 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798298163';
-import { vindAutos } from './auto.js?v=1798298163';
-import { dakNet } from './dak.js?v=1798298163';
-import { zoekDingen } from './dingen.js?v=1798298163';
-import { vindTorens } from './toren.js?v=1798298163';
-import { straatmodel, samen } from './straatmodellen.js?v=1798298163';
-import { vindTafels, vindLuifels, vindParasols, bladerdek } from './terras.js?v=1798298163';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798298163';
+import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798298592';
+import { vindAutos } from './auto.js?v=1798298592';
+import { dakNet } from './dak.js?v=1798298592';
+import { zoekDingen } from './dingen.js?v=1798298592';
+import { vindTorens } from './toren.js?v=1798298592';
+import { straatmodel, samen } from './straatmodellen.js?v=1798298592';
+import { vindTafels, vindLuifels, vindParasols, bladerdek } from './terras.js?v=1798298592';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798298592';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -204,7 +204,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798298163')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798298592')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -950,6 +950,8 @@ function bouwTorens() {
         // achtkante lantaarn: borstwering eromheen en in elk vlak een hoge galmopening
         if (t.trap) { for (const s of [-1, 1]) { K.blok(...pt(s * a, 0), .28, t.B + .3, hb, hb + .95, steen, co, si); K.blok(...pt(0, s * b), t.A + .3, .28, hb, hb + .95, steen, co, si); } const m0 = Math.min(a, b), rr = t.prof[0][0] * m0, top = g0 + t.prof[1][1]; if (rr > 1.2 && top - hb > 3) for (let i = 0; i < 8; i++) { const w = i / 8 * 6.28319, c = Math.cos(w), s = Math.sin(w), d = rr * 1.04 * .924 + .05, br = rr * .2, P = (u, y) => { const [x, y2] = pt(c * d - s * u, s * d + c * u); return [x, y, -y2]; }, y0 = hb + (top - hb) * .2, y1 = top - (top - hb) * .18; K.v4(P(-br, y0), P(br, y0), P(br, y1), P(-br, y1), donker); K.v4(P(-br, y1), P(br, y1), P(0, y1 + br * 1.1), P(0, y1 + br * 1.1), donker); } } for (const [r, h, w] of t.prof) { const y = g0 + h; if (y > lv.at(-1)[0][1] + (t.prof.some(q => q[2]) ? .01 : .3)) { const m0 = Math.min(a, b), l = t.trap ? ring(m0 * r, m0 * r, y) : ring(a * r, b * r, y, !steil); l.wand = w; lv.push(l); } } if (steil && lv.length === 1) lv.push(ring(a * .72, b * .72, hb + (ht - hb) * .22)); lv.push(ring(.05, .05, ht, !steil)); spits(lv, lei); const goud = LIN('#b8923f'); K.blok(mx, my, .07, .07, ht - .3, ht + 1.7, donker, co, si); K.blok(mx, my, .3, .3, ht + .25, ht + .55, goud, co, si); K.blok(mx, my, .7, .05, ht + 1.15, ht + 1.23, donker, co, si); }
       p.toren.push(t); }
+    // losse punten van het oude model die ver boven de meting uitsteken: terug op de gemeten hoogte
+    if (!p.los && p.toren.some(t => t.soort === 'toren')) { const meet = (x, y) => { let m = -1e9; const r = Math.ceil(1.5 / st), i0 = Math.floor((x + R) / st), j0 = Math.floor((R - y) / st); for (let j = j0 - r; j <= j0 + r; j++) for (let i = i0 - r; i <= i0 + r; i++) if (i >= 0 && j >= 0 && i < f.n && j < f.n) { const v = f.a[j * f.n + i]; if (v > m) m = v; } return m - p.grond; }; for (const [at, rg] of [[muur.position, p.muur], [dak, p.dak]]) { const A = at.array; for (let i = rg[0]; i < rg[0] + rg[1]; i++) { const o = i * 3, h = A[o + 1] - g0; if (h < schip * .6 + 1) continue; const m = meet(A[o], -A[o + 2]); if (m > -100 && h > m + 2.2) A[o + 1] = g0 + Math.max(m, 2.5); } at.needsUpdate = true; } if (p.dr) p.dr = p.dr.filter(q => ![[0, 1, 2], [3, 4, 5]].some(k => q[k[2]] > schip * .6 + 1 && q[k[2]] > meet(q[k[0]], q[k[1]]) + 2.2)); }
     if (mp.length) { const n = mp.length / 3, c = []; for (let i = 0; i < n; i++) c.push(...kl); const fk = []; kleur.set(SOORT[p.soort][2]); for (let i = 0; i < n; i++) fk.push(kleur.r, kleur.g, kleur.b); const m = new THREE.Mesh(maakGeo(mp, mn, { color: [c, 3], aW: [mw, 4], aS: [ms, 4], aF: [fk, 3], aG: [new Float32Array(n * 4), 4] }), M.muur); m.castShadow = m.receiveShadow = true; m.userData.soort = 'muur'; m.userData.toren = p; W.G.pand.add(m); p.torenM = m; (p.extra ||= []).push({ m, s: 0, c: n }); }
     if (K.P.length) { const m = new THREE.Mesh(maakGeo(K.P, K.N, { color: [K.C, 3] }), M.opbouw); m.castShadow = m.receiveShadow = true; W.G.opbouw.add(m); (p.extra ||= []).push({ m, s: 0, c: K.P.length / 3 }); }
     p.torenH = Math.max(...l.map(t => t.ht)); tel.push(`${p.osm?.name || p.id} ${l.map(t => `${t.soort} ${t.A.toFixed(1)}x${t.B.toFixed(1)} ${t.hb?.toFixed(1) ?? ''}-${t.ht.toFixed(1)}`).join(', ')}`);
