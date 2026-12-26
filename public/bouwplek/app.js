@@ -10,15 +10,15 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798304683';
-import { vindAutos } from './auto.js?v=1798304683';
-import { dakNet } from './dak.js?v=1798304683';
-import { zoekDingen } from './dingen.js?v=1798304683';
-import { vindTorens } from './toren.js?v=1798304683';
-import { vindBogen, gladheid } from './brug.js?v=1798304683';
-import { straatmodel, samen } from './straatmodellen.js?v=1798304683';
-import { vindTafels, vindLuifels, vindParasols, bladerdek } from './terras.js?v=1798304683';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798304683';
+import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798304946';
+import { vindAutos } from './auto.js?v=1798304946';
+import { dakNet } from './dak.js?v=1798304946';
+import { zoekDingen } from './dingen.js?v=1798304946';
+import { vindTorens } from './toren.js?v=1798304946';
+import { vindBogen, gladheid } from './brug.js?v=1798304946';
+import { straatmodel, samen } from './straatmodellen.js?v=1798304946';
+import { vindTafels, vindLuifels, vindParasols, bladerdek } from './terras.js?v=1798304946';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798304946';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -206,7 +206,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798304683')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798304946')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -568,7 +568,7 @@ async function laad(cx, cy, naam) {
     W.percelen = haalPercelen(bb).catch(() => null);
     const L = {}, lagen = ['scheiding_vlak', 'overigbouwwerk', 'waterdeel', 'overbruggingsdeel', 'wegdeel', 'ondersteunendwegdeel', 'begroeidterreindeel', 'onbegroeidterreindeel', 'vegetatieobject_punt', 'vegetatieobject_vlak', 'paal', 'scheiding_lijn', 'spoor', 'mast', 'straatmeubilair', 'bord', 'bak', 'kast']; let i = 0, mis = 0;
     await parallel(lagen.map(k => async () => { try { L[k] = await bgt(k, bb); } catch (e) { L[k] = []; mis++; } if (nog()) meld('Straat en water', `${++i} van ${lagen.length}`); }), 6);
-    if (!nog()) return; W.bgt = L; W.pijlers = L.overbruggingsdeel.filter(f => Object.values(f.properties).includes('pijler')); L.overbruggingsdeel = L.overbruggingsdeel.filter(f => !Object.values(f.properties).includes('pijler')); L.spoor = L.spoor.filter(f => !(f.properties.relatieve_hoogteligging < 0)); bouwWater(); bouwKaart(); await pand; await osmKlaar; if (!nog()) return; dubbelWeg(); samenvallend(); eigenGevels(); W.df = await fijn; W.groen = await groen; W.kadaster = await W.percelen; if (!nog()) return; await Promise.race([vboKlaar, new Promise(r => setTimeout(r, 4000))]); if (!nog()) return; gevelRollen(); vlakSoorten(); try { bouwZaken(); } catch (e) { console.warn(e); klok.push('FOUT winkels ' + e.message); } heel('bruggen', bouwBruggen); heel('spoor', bouwSpoor); await Promise.race([foto, new Promise(r => setTimeout(r, 7000))]); if (!nog()) return; heel('straat', bouwStraat); await Promise.race([kerkMeting(nog), new Promise(r => setTimeout(r, 6000))]); if (!nog()) return; heel('torens', bouwTorens); if ($('lStraat').checked) heel('meubels', bouwMeubels); try { bouwOpbouw(); } catch (e) { console.warn(e); klok.push('FOUT opbouw ' + e.message); } schaduwGrond();
+    if (!nog()) return; W.bgt = L; { const geenDek = f => /pijler|landhoofd|sloof/.test(f.properties.type_overbruggingsdeel || '') || Object.values(f.properties).includes('pijler'); W.pijlers = L.overbruggingsdeel.filter(geenDek); L.overbruggingsdeel = L.overbruggingsdeel.filter(f => !geenDek(f)); } L.spoor = L.spoor.filter(f => !(f.properties.relatieve_hoogteligging < 0)); bouwWater(); bouwKaart(); await pand; await osmKlaar; if (!nog()) return; dubbelWeg(); samenvallend(); eigenGevels(); W.df = await fijn; W.groen = await groen; W.kadaster = await W.percelen; if (!nog()) return; await Promise.race([vboKlaar, new Promise(r => setTimeout(r, 4000))]); if (!nog()) return; gevelRollen(); vlakSoorten(); try { bouwZaken(); } catch (e) { console.warn(e); klok.push('FOUT winkels ' + e.message); } heel('bruggen', bouwBruggen); heel('spoor', bouwSpoor); await Promise.race([foto, new Promise(r => setTimeout(r, 7000))]); if (!nog()) return; heel('straat', bouwStraat); await Promise.race([kerkMeting(nog), new Promise(r => setTimeout(r, 6000))]); if (!nog()) return; heel('torens', bouwTorens); if ($('lStraat').checked) heel('meubels', bouwMeubels); try { bouwOpbouw(); } catch (e) { console.warn(e); klok.push('FOUT opbouw ' + e.message); } schaduwGrond();
     meld('Straat en water', mis ? 'deels geladen' : 'klaar', mis); teken();
   })();
   await Promise.all([foto, pand, straat]); if (!nog()) return;
@@ -829,11 +829,13 @@ function bouwSpoor() {
 /* ---- water, bruggen, kaart, straatmeubilair ---- */
 function bouwWater() {
   const { n, R, dsm, ruw, dtm, nul } = W, geos = [], vol = W.waterMasker = new Uint8Array(n * n);
+  // een brug boven het water mag de waterstand niet bepalen
+  const bm = masker([...W.bgt.overbruggingsdeel, ...W.pijlers || []].flatMap(polygonen).map(pg => pg.map(lok)), n, R), bs = Math.ceil(4 / W.step), brug = new Uint8Array(n * n); for (let i = 0; i < bm.length; i++) if (bm[i]) for (let a = -bs; a <= bs; a++) for (let b = -bs; b <= bs; b++) { const x = i % n + b, y = (i / n | 0) + a; if (x >= 0 && y >= 0 && x < n && y < n) brug[y * n + x] = 1; }
   for (const f of W.bgt.waterdeel) {
     if (/greppel|droge/.test(f.properties.type) || f.properties.relatieve_hoogteligging < 0) continue;
     for (const pg of polygonen(f)) {
       const rs = pg.map(r => knip(dicht(lok(r)), R)).filter(r => r.length > 2); if (!rs.length) continue;
-      const m = masker([rs], n, R), hs = [], alt = []; for (let i = 0; i < m.length; i++) if (m[i]) { vol[i] = 1; if (dsm[i] === dsm[i]) hs.push(dsm[i]); if (ruw[i] === ruw[i]) hs.push(ruw[i]); alt.push(dtm[i]); }
+      const m = masker([rs], n, R), hs = [], alt = []; for (let i = 0; i < m.length; i++) if (m[i]) { vol[i] = 1; if (!brug[i] && dsm[i] === dsm[i]) hs.push(dsm[i]); if (ruw[i] === ruw[i]) hs.push(ruw[i]); alt.push(dtm[i]); }
       if (!alt.length) continue; hs.sort((a, b) => a - b); alt.sort((a, b) => a - b);
       const peil = hs.length > 12 ? hs[hs.length * .2 | 0] : alt[alt.length * .1 | 0] - .4;
       for (let i = 0; i < m.length; i++) if (m[i]) dtm[i] = Math.min(dtm[i], peil - .9);
