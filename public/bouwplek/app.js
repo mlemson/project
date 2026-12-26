@@ -10,13 +10,13 @@ import { LineSegments2 } from 'three/addons/lines/LineSegments2.js';
 import { LineSegmentsGeometry } from 'three/addons/lines/LineSegmentsGeometry.js';
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js';
 import { GLTFExporter } from 'three/addons/exporters/GLTFExporter.js';
-import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798294807';
-import { vindAutos } from './auto.js?v=1798294807';
-import { dakNet } from './dak.js?v=1798294807';
-import { zoekDingen } from './dingen.js?v=1798294807';
-import { straatmodel, samen } from './straatmodellen.js?v=1798294807';
-import { vindTafels, vindLuifels } from './terras.js?v=1798294807';
-import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798294807';
+import { JAREN, PPM, haalBeeld, schatK, strook, ramen, fotoLicht, inZon, zonmaat, lichtmaat, daglicht } from './lucht.js?v=1798294920';
+import { vindAutos } from './auto.js?v=1798294920';
+import { dakNet } from './dak.js?v=1798294920';
+import { zoekDingen } from './dingen.js?v=1798294920';
+import { straatmodel, samen } from './straatmodellen.js?v=1798294920';
+import { vindTafels, vindLuifels } from './terras.js?v=1798294920';
+import { CAMHOOGTE, zoekPanoramas, precies, leesFoto, kiesOpnames, trekRecht, hoekpunten, zoekMapillary, naarCamera, inFoto, kijkRaam } from './gevels.js?v=1798294920';
 
 const $ = id => document.getElementById(id);
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -203,7 +203,7 @@ function wgsNaarRd(lat, lon) {
 /* ============ 2. Scène ============ */
 const canvas = $('gl');
 let renderer; try { renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' }); }
-catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798294807')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
+catch (e) { if (/[?&]proef/.test(location.search)) renderer = (await import('./proef.js?v=1798294920')).proefRenderer(canvas); else { $('stat').textContent = 'Deze browser kan geen 3D tonen. Zet hardwareversnelling aan in de instellingen, of open Bouwplek in een actuele Chrome, Edge, Firefox of Safari.'; throw e; } }
 renderer.setPixelRatio(Math.min(devicePixelRatio, TOUCH ? 1.75 : 2));
 renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
 renderer.toneMapping = THREE.NeutralToneMapping;
@@ -243,8 +243,8 @@ const CEL = .25;       // rastermaat waarmee de shader een gemeten raam opzoekt
 /* ---- materialen ---- */
 /* Een luchtfoto heeft zelf al zon en schaduw. fotoToon haalt de blauwe zweem uit schaduw en trekt donker op zonder licht te laten uitbijten;
    NEUTRAAL laat de lucht de foto niet nog eens blauw kleuren */
-const FOTO = `uniform vec2 uToon;uniform float uDagl;vec3 fotoToon(vec3 c){float l=dot(c,vec3(.3,.55,.15)),k=smoothstep(.80,1.02,c.b/max(c.g,.0005));c=mix(c,l*vec3(1.035,1.,.94),k*.86);float g=mix(uToon.x,1.,.25*k);return c*uToon.x/(1.+(uToon.x-1.)*min(l/max(uToon.y,.01),2.));}`;
-const neutraal = m => { m.userData.na = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '{vec3 w=vec3(.3,.55,.15);float a=dot(diffuseColor.rgb,w),b=dot(outgoingLight,w);outgoingLight=mix(outgoingLight,mix(vec3(a),diffuseColor.rgb,.84)*(b/max(a,.0005)),.9*uDagl);}\n#include <opaque_fragment>'); }; return m; };
+const FOTO = `uniform vec2 uToon;uniform float uDagl;float gL=9.;vec3 fotoToon(vec3 c){float l=dot(c,vec3(.3,.55,.15)),k=smoothstep(.80,1.02,c.b/max(c.g,.0005));gL=l*uToon.x/.135;c=mix(c,l*vec3(1.035,1.,.94),k*.86);float g=mix(uToon.x,1.,.25*k);return c*uToon.x/(1.+(uToon.x-1.)*min(l/max(uToon.y,.01),2.));}`;
+const neutraal = m => { m.userData.na = s => { s.fragmentShader = s.fragmentShader.replace('#include <opaque_fragment>', '{vec3 w=vec3(.3,.55,.15);float a=dot(diffuseColor.rgb,w),b=dot(outgoingLight,w);b=max(b,a*.92*uDagl*(1.-smoothstep(.3,.95,gL)));outgoingLight=mix(outgoingLight,mix(vec3(a),diffuseColor.rgb,.84)*(b/max(a,.0005)),.9*uDagl);}\n#include <opaque_fragment>'); }; return m; };
 const RUIS = `
 float h21(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float vn(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h21(i),h21(i+vec2(1,0)),f.x),mix(h21(i+vec2(0,1)),h21(i+vec2(1,1)),f.x),f.y);}
@@ -1015,7 +1015,8 @@ async function dakDetails(lijst, nog, net, tel) {      // lijst: {p, D} met D.f 
 }
 const schaduwPunt = c => { const [r, v, b] = c, l = (r * 77 + v * 141 + b * 38) >> 8, t = SK[l]; if (!t || r > b + 14) return c; const m = t * .8, f = 1 + .7 * t; return [(r + (l * 1.05 - r) * m) * f, (v + (l - v) * m) * f, (b + (l * .93 - b) * m) * f]; };
 /* Pannenkleur zoals bij neutraal licht: nevel eraf, belichting van de foto gelijkgetrokken */
-function pannen(c, m) { c = ontblauw(c); const f = clamp(96 / m, .75, 1.45), q = [(c[0] - 10) * f, (c[1] - 15) * f, (c[2] - 22) * f].map(v => Math.max(6, v)), l = q[0] * .3 + q[1] * .55 + q[2] * .15, t = clamp(((q[0] - q[2]) / q[0] - .3) / .22, 0, 1), d = Math.min(150 - 14 * t, l * (.74 + .04 * t)) / l; return q.map((v, i) => clamp((l + (v - l) * (1.15 + .02 * t)) * d * (i === 1 ? 1 - .07 * t : 1), 12, 215)); }
+function pannen(c, m) { const p = pannen0(c, m), l = p[0] * .3 + p[1] * .55 + p[2] * .15, k = p[2] > p[0] * 1.04 ? .62 : 0; return p.map((v, i) => v + (l * [.97, 1, 1.06][i] - v) * k); }
+function pannen0(c, m) { const f = clamp(96 / m, .75, 1.45), q = [(c[0] - 10) * f, (c[1] - 15) * f, (c[2] - 22) * f].map(v => Math.max(6, v)), l = q[0] * .3 + q[1] * .55 + q[2] * .15, t = clamp(((q[0] - q[2]) / q[0] - .3) / .22, 0, 1), d = Math.min(150 - 14 * t, l * (.74 + .04 * t)) / l; return q.map((v, i) => clamp((l + (v - l) * (1.15 + .02 * t)) * d * (i === 1 ? 1 - .07 * t : 1), 12, 215)); }
 /* Schuurtjes die in geen register staan: vlak, rechthoekig, niet groen, 1,7 tot 3,3 m hoog */
 /* Bouwer voor losse vormen met een kleur per vlak: blokken langs een richting, schuine platen, panelen */
 function kleurBouw() {
