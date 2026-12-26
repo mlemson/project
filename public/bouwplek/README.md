@@ -54,3 +54,10 @@ Hoogtes: hekken, muurtjes, hagen en overkappingen krijgen de hoogte uit de AHN-m
 - "Strakke ondergrond" (standaard uit) tekent de grond uit de topografie; standaard is de luchtfoto de ondergrond.
 - `terras.js`: tafels, stoelen, luifels en grote parasols afgelezen van de luchtfoto (8 cm per beeldpunt), met plek, maat en kleur. Bladerdek telt niet mee; daar wordt een foto zonder blad gebruikt. Alleen op openbare bestrating binnen 34 m van horeca.
 - Kleur: grond, platte daken en doeken houden de kleur van de luchtfoto. De blauwe zweem uit schaduw wordt eruit gehaald en schaduw wordt niet dubbel getekend.
+
+## Torens, bruggen en details op verzoek
+
+- `toren.js`: kerktorens en dakruiters uit de ruwe hoogtemeting. Bij een gebied groter dan ongeveer 330 m rondom is het hoogteraster te grof; dan haalt `kerkMeting()` per kerk een eigen stukje op 0,5 m op.
+- `brug.js`: bogen, vakwerk en tuien uit wat er boven het brugdek uitsteekt. OpenStreetMap (`bridge:structure`) geeft alleen een hint voor het type; plek, lengte en hoogte komen uit de meting. Kleur, hangers en schoren zijn ingetekend. Bogen onder het dek zijn niet te meten en worden niet getekend.
+- Geen boom op een vlak bovenvlak (perronkap, dek, dak), naast een brugrand of midden in het water: `gladheid()` in `brug.js`.
+- Details (straatmeubilair en terrassen, auto's, zonnepanelen en dakramen) staan standaard uit en worden pas gezocht als het vinkje aan gaat; de keuze blijft in de browser bewaard.
