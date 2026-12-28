@@ -4,6 +4,7 @@ Zoek een plek in Nederland, zie de echte omgeving in 3D en zet je ontwerp (IFC, 
 
 - `index.html`: opmaak en bediening
 - `modellen.js`: ontwerpen inlezen uit IFC en SketchUp (SKP, DAE, KMZ)
+- `bgt.js`: soorten, randen, parkeervakken en kleuren uit de BGT
 - `gevels.js`: straatfoto's om ramen en deuren te meten, en zelf gekozen foto's op een gevel zetten
 - `lucht.js`: echte gevels uit gewone luchtfoto's (kijkhoek, steenkleur, ramen en deuren)
 - `auto.js`: auto's herkennen op de luchtfoto met een klein netwerk (12.000 gewichten)
@@ -18,7 +19,7 @@ De site heeft geen server of sleutel nodig: alle data komt rechtstreeks in de br
 | Gebouwen en daken | 3DBAG (TU Delft, 3DGI), CC BY 4.0 |
 | Hoogte en bomen | AHN via PDOK |
 | Grond en daktextuur | Luchtfoto Beeldmateriaal.nl via PDOK, CC BY 4.0 |
-| Wegen, water, bruggen, lantaarnpalen, hekken | BGT via PDOK |
+| Wegen, straatlijnen, parkeervakken, openbaar groen, water, bruggen, lantaarnpalen, hekken | BGT via PDOK |
 | Adressen, bouwjaar, gebruik | BAG via PDOK |
 | Percelen | Kadastrale kaart via PDOK |
 | Bomen, bankjes, hagen, winkels, soort gebouw | OpenStreetMap via Geofabrik, ODbL |
@@ -52,6 +53,9 @@ Hekken, muurtjes, hagen en overkappingen krijgen de hoogte uit de AHN-meting van
 - **Daken**: wat in het AHN boven het 3DBAG-dak uitsteekt wordt schoorsteen, dakkapel of dakopbouw. De raampjes in dakkapellen zijn ingetekend, niet gemeten.
 - **Schuurtjes**: vlakke, rechthoekige, niet-groene hoogtes van 1,7 tot 3,3 m die in geen register staan.
 - **Bestrating**: klinkers, tegels en gras volgen `fysiek_voorkomen` uit de BGT; het legpatroon is ingetekend. Stoepranden staan waar rijbaan aan voetpad grenst.
+- **Straatlijnen** (vinkje, standaard aan): banden en goten op elke BGT-grens tussen rijbaan, parkeervak, fietspad, stoep, groen en erf. Bogen komen als puntjes op 2 cm binnen en worden eerst versimpeld tot op 2 cm (`rechter`).
+- **Parkeervakken**: grenzen tussen los ingemeten vakken komen uit de BGT (bijvoorbeeld Rijssen). Kent de BGT alleen een heel parkeervlak (vaak in Amsterdam), dan is de verdeling geschat uit de maat; die lijnen staan er alleen als de foto op straat uit staat.
+- **Openbaar groen**: gras, heesters en lage beplanting volgen `plus_fysiek_voorkomen`. Tik op de grond om te zien wat er volgens de BGT ligt.
 - **Straatmeubilair**: abri's, bankjes, bakken, kasten, borden, brievenbussen en fietsenrekken uit de BGT, aangevuld met OpenStreetMap.
 - **Avond**: lantaarns en verlichte ramen; welke ramen branden is verzonnen.
 - **Bomen volgens het seizoen**: tab Zon, standaard uit.
