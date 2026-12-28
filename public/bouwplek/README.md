@@ -4,7 +4,7 @@ Zoek een plek in Nederland, zie de echte omgeving in 3D en zet je ontwerp (IFC, 
 
 - `index.html`: opmaak en bediening
 - `modellen.js`: ontwerpen inlezen uit IFC en SketchUp (SKP, DAE, KMZ)
-- `gevels.js`: zelf gekozen foto's op een gevel zetten
+- `gevels.js`: straatfoto's om ramen en deuren te meten, en zelf gekozen foto's op een gevel zetten
 - `lucht.js`: echte gevels uit gewone luchtfoto's (kijkhoek, steenkleur, ramen en deuren)
 - `auto.js`: auto's herkennen op de luchtfoto met een klein netwerk (12.000 gewichten)
 - `app.js`: ophalen van kaartdata, opbouw van de 3D-omgeving en alle functies
@@ -28,7 +28,7 @@ Gebouwen worden herkend (woning, flat, winkel, horeca, kantoor, bedrijf, school,
 
 Gevels: gebouwen staan op luchtfoto's nooit precies recht. `lucht.js` bepaalt per gebouw en per jaar (laatste zes) hoe schuin het erop staat door de dakranden uit 3DBAG over de foto te schuiven, kiest per muur het beste jaar en meet daar steenkleur, ramen en deuren. Muren die in geen enkel jaar zichtbaar zijn, blijven een schatting op bouwjaar, hoogte en breedte. Dezelfde meting legt de dakfoto's recht op de daken en haalt de dubbele dakranden van de grond.
 
-Gemeten ramen, deuren en kleur staan altijd aan. Er worden geen straatfoto's meer gezocht en over gevels geplakt (dat kon alleen in Amsterdam en gaf een ongelijk beeld); alleen een foto die iemand zelf kiest komt op de muur.
+Gemeten ramen, deuren en kleur staan altijd aan. Vrije, precieze 360-gradenfoto's (Panoramax, nu vooral Amsterdam) worden alleen gebruikt om ramen en deuren te meten, en gaan dan voor de luchtfoto. De foto zelf komt niet op de gevel; alleen een foto die iemand zelf kiest komt op de muur.
 
 Foto's onder CC BY-SA vragen naamsvermelding, ook in geëxporteerde beelden en modellen. In de controleweergave telt toets `z` vlakken die precies op elkaar liggen.
 
@@ -66,7 +66,7 @@ Hekken, muurtjes, hagen en overkappingen krijgen de hoogte uit de AHN-meting van
 
 - `dingen.js`: alles wat volgens de hoogtemeting (AHN, 0,5 m) uitsteekt en door geen gebouw verklaard wordt, krijgt een soort: zonneveld, overkapping, schuur, haag, schutting, struik, terras of los voorwerp. Zelfde gedachte als de hoogtecontrole in de Rijssen-generator.
 - `straatmodellen.js`: terrasset, parasol, bank, afvalbak, fietsnietje, lantaarn, paaltje, schakelkast, laadpaal, kliko, rolcontainer, ondergrondse container, brievenbus en plantenbak, overgezet uit `RijssenStreetPropLibrary.cs` (eigen werk). Geen modellen uit gekochte Unity-pakketten: die mogen niet openbaar op een website staan.
-- "Strakke ondergrond" (standaard uit) tekent de grond uit de topografie; standaard is de luchtfoto de ondergrond.
+- "Foto op straat en grond" (standaard aan) legt de luchtfoto op straat en grond. Uit: de grond wordt strak getekend uit de topografie.
 - `terras.js`: tafels, stoelen, luifels en grote parasols afgelezen van de luchtfoto (8 cm per beeldpunt), met plek, maat en kleur. Bladerdek telt niet mee; daar wordt een foto zonder blad gebruikt. Alleen op openbare bestrating binnen 34 m van horeca.
 - Kleur: grond, platte daken en doeken houden de kleur van de luchtfoto. De blauwe zweem uit schaduw wordt eruit gehaald en schaduw wordt niet dubbel getekend.
 

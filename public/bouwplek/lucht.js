@@ -86,12 +86,12 @@ function deuren(L, w, h, mk, muur, dr, d) {
   }
   return uit.sort((a, b) => b[3] - a[3]).slice(0, 3);
 }
-export function ramen(st, z) {
+export function ramen(st, z, straat) {           // straat: van opzij gezien, dus scherp in de hoogte; dan mogen ramen ook hoger zijn
   const { d, w, h, m: mk } = st, N = w * h, L = new Float32Array(N); let gr = 0, leeg = 0;
   if (mk) { const l = []; for (let i = 0; i < N; i += 3) if (mk[i]) l.push(i); l.sort((a, b) => d[a * 4 + 1] - d[b * 4 + 1]); const q = l[l.length >> 1] || 0; for (let i = 0; i < N; i++) if (!mk[i]) for (let c = 0; c < 3; c++) d[i * 4 + c] = d[q * 4 + c]; }
   for (let i = 0; i < N; i++) { const r = d[i * 4], g = d[i * 4 + 1], b = d[i * 4 + 2]; if (!d[i * 4 + 3]) leeg++; L[i] = r * .35 + g * .5 + b * .15; if (g > r * 1.06 + 3 && g > b * 1.08 + 3) gr++; }
   const uit = { ramen: [], groen: gr / N, leeg: leeg / N, zeker: 0, muur: null, licht: 0 }; if (leeg / N > .1) return uit;
-  const lh = Math.round(2.8 * PPM), lv = Math.round(2.3 * PPM), oh = lijnfilter(L, w, h, lh, true, false), ov = lijnfilter(L, w, h, Math.min(lv, h * 2), false, false), sh = lijnfilter(L, w, h, lh, true, true), sv = lijnfilter(L, w, h, Math.min(lv, h * 2), false, true);
+  const lh = Math.round(2.8 * PPM), lv = Math.round((straat ? 3.4 : 2.3) * PPM), oh = lijnfilter(L, w, h, lh, true, false), ov = lijnfilter(L, w, h, Math.min(lv, h * 2), false, false), sh = lijnfilter(L, w, h, straat ? Math.round(5.6 * PPM) : lh, true, true), sv = lijnfilter(L, w, h, Math.min(lv, h * 2), false, true);
   const V = new Float32Array(N), T = new Uint8Array(N); let som = [];
   for (let i = 0; i < N; i++) { const a = L[i] - Math.max(oh[i], ov[i]), b = Math.min(sh[i], sv[i]) - L[i]; V[i] = Math.max(a, b); T[i] = a >= b ? 1 : 2; }
   // muurkleur: de meest voorkomende tint buiten de vlekken
@@ -105,7 +105,7 @@ export function ramen(st, z) {
   let nr = 0; const st2 = []; for (let p = 0; p < N; p++) if (B[p] && !lab[p]) { nr++; let x0 = w, x1 = 0, y0 = h, y1 = 0, n = 0, li = 0, sterk = 0; lab[p] = nr; st2.push(p); while (st2.length) { const q = st2.pop(), x = q % w, y = q / w | 0; n++; if (T[q] === 1) li++; sterk += V[q]; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const X = x + a, Y = y + b, k = Y * w + X; if (X >= 0 && Y >= 0 && X < w && Y < h && B[k] && !lab[k]) { lab[k] = nr; st2.push(k); } } }
     kan.push({ x0, x1: x1 + 1, y0, y1: y1 + 1, n, li: li / n, sterk: sterk / n }); }
   const vaag = .08 / Math.max(z, .05), rek = Math.min(.35, vaag * .5);   // uitsmeren in de hoogte door de schuine blik
-  let R = kan.filter(k => { const b = (k.x1 - k.x0) / PPM, g = (k.y1 - k.y0) / PPM; return b > .42 && b < 4.6 && g > .45 && g < 3.2 && k.n / ((k.x1 - k.x0) * (k.y1 - k.y0)) > .48 && b * g > .45 && !((k.x0 < 2 || k.x1 > w - 2) && (k.y1 - k.y0 > h * .8 || b < 1.1)) && !(k.y0 < 2 && k.y1 > h - 2) && !(mk && !mk[(k.y0 + 1) * w + (k.x0 + k.x1 >> 1)]); }).map(k => ({ x0: k.x0 / PPM, x1: k.x1 / PPM, y0: (h - k.y1) / PPM + rek * .5, y1: (h - k.y0) / PPM - rek * .5, li: k.li, s: k.sterk })).filter(r => r.y1 - r.y0 > .35);
+  let R = kan.filter(k => { const b = (k.x1 - k.x0) / PPM, g = (k.y1 - k.y0) / PPM; return b > .42 && b < (straat ? 6 : 4.6) && g > .45 && g < (straat ? 3.6 : 3.2) && k.n / ((k.x1 - k.x0) * (k.y1 - k.y0)) > .48 && b * g > .45 && !((k.x0 < 2 || k.x1 > w - 2) && (k.y1 - k.y0 > h * .8 || b < 1.1)) && !(k.y0 < 2 && k.y1 > h - 2) && !(mk && !mk[(k.y0 + 1) * w + (k.x0 + k.x1 >> 1)]); }).map(k => ({ x0: k.x0 / PPM, x1: k.x1 / PPM, y0: (h - k.y1) / PPM + rek * .5, y1: (h - k.y0) / PPM - rek * .5, li: k.li, s: k.sterk })).filter(r => r.y1 - r.y0 > .35);
   // zelfde bouwlaag: onder- en bovenkant gelijktrekken
   for (const kant of ['y0', 'y1']) { const l = [...R].sort((a, b) => a[kant] - b[kant]); let i = 0; while (i < l.length) { let j = i + 1; while (j < l.length && l[j][kant] - l[j - 1][kant] < .22 && l[j][kant] - l[i][kant] < .5) j++; const m = l[(i + j - 1) >> 1][kant]; for (let q = i; q < j; q++) l[q][kant] = m; i = j; } }
   const ruw = N / PPM / PPM, opp = R.reduce((a, r) => a + (r.x1 - r.x0) * (r.y1 - r.y0), 0) / ruw;

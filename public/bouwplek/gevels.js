@@ -1,5 +1,43 @@
-/* Zelf gekozen foto's op een gevel zetten: rechttrekken, en foto's uit de buurt zoeken (Mapillary, met eigen sleutel).
-   Er wordt niets vanzelf op de gevels geplakt. */
+/* Straatfoto's. Vrije 360-gradenfoto's (Panoramax) dienen alleen om te meten waar ramen en deuren zitten; ze komen niet in beeld.
+   Alleen een foto die iemand zelf kiest (eigen foto, of uit de buurt via Mapillary) komt op een gevel. */
+export const CAMHOOGTE = 2.35;
+const RAD = Math.PI / 180;
+
+/* De Nederlandse Panoramax-server; de centrale catalogus (api.panoramax.xyz) is te traag en valt geregeld uit */
+export async function zoekPanoramas([la0, lo0, la1, lo1], max = 1000, sinds = '2025-01-01') {
+  const r = await fetch(`https://nl.panoramax.xyz/api/search?limit=${max}&bbox=${lo0},${la0},${lo1},${la1}&datetime=${sinds}T00:00:00Z/..`, { signal: AbortSignal.timeout(12000) }); if (!r.ok) throw new Error('straatfoto ' + r.status);
+  return ((await r.json()).features || []).filter(f => f.properties['pers:interior_orientation']?.field_of_view === 360 && f.properties['view:azimuth'] != null).map(f => { const p = f.properties; return { id: f.id, lon: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], az: p['view:azimuth'], nauw: p['quality:horizontal_accuracy'] ?? null, datum: p.datetime, door: p['geovisio:producer'] || f.providers?.[0]?.name || '', kunst: p.exif?.['Exif.Image.Artist'] || '', sd: f.assets.sd?.href, hd: f.assets.hd?.href }; });
+}
+/* Alleen professionele opnames met precieze plaatsbepaling zijn goed genoeg om op een gevel te leggen */
+export const precies = p => /city of|gemeente|cyclomedia/i.test(p.kunst + ' ' + p.door) || (p.nauw != null && p.nauw <= .6);
+
+export async function leesFoto(p, breed = 4096) {
+  const r = await fetch(breed > 2048 ? p.hd : p.sd, { signal: AbortSignal.timeout(25000) }); if (!r.ok) throw new Error('foto ' + r.status); const b = await r.blob(), im = await createImageBitmap(b), w = Math.min(breed, im.width), h = w / 2, c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d', { willReadFrequently: true }); g.drawImage(im, 0, 0, w, h); im.close?.(); return { d: g.getImageData(0, 0, w, h).data, w, h };
+}
+/* Beste opnames voor een gevel a->b (meters, oost/noord), zijde n = naar buiten */
+export function kiesOpnames(g, fotos, vrij, aantal = 5) {
+  const mx = (g.a[0] + g.b[0]) / 2, my = (g.a[1] + g.b[1]) / 2, len = Math.hypot(g.b[0] - g.a[0], g.b[1] - g.a[1]), l = [];
+  for (const f of fotos) {
+    const dx = f.x - mx, dy = f.y - my, d = Math.hypot(dx, dy), v = dx * g.n[0] + dy * g.n[1]; if (v < 2.2 || d > 45) continue;
+    const cs = v / d; if (cs < .34) continue; const zicht = [.12, .5, .88].filter(t => vrij(f.x, f.y, g.a[0] + (g.b[0] - g.a[0]) * t + g.n[0] * .5, g.a[1] + (g.b[1] - g.a[1]) * t + g.n[1] * .5)).length; if (zicht < 3) continue;
+    l.push({ f, s: (f.bonus || 1) * cs * cs / (1 + Math.max(0, d - 7) / 9) / (1 + Math.max(0, len / 2 - v) / 6) });
+  }
+  return l.sort((a, b) => b.s - a.s).slice(0, aantal);
+}
+/* Rechtgetrokken gevelbeeld uit een 360-gradenfoto; conv = hoek tussen kaartnoorden en ware noorden */
+export function trekRecht(g, f, conv, w, h) {
+  const uit = new Uint8ClampedArray(w * h * 4), im = f.im, D = im.d, H = g.z1 - g.z0, s = im.w * 4;
+  for (let i = 0; i < w; i++) {
+    const t = (i + .5) / w, dx = g.a[0] + (g.b[0] - g.a[0]) * t - f.x, dy = g.a[1] + (g.b[1] - g.a[1]) * t - f.y, az = Math.atan2(dx, dy) + conv - f.az * RAD, hor = Math.hypot(dx, dy); let u = (az / 6.283185307 + .5) % 1; if (u < 0) u += 1;
+    const px = u * im.w - .5, x0 = Math.floor(px), fx = px - x0, xa = (x0 + im.w) % im.w * 4, xb = (x0 + 1 + im.w) % im.w * 4;
+    for (let j = 0; j < h; j++) {
+      const el = Math.atan2(g.z1 - (j + .5) / h * H - f.z, hor), py = Math.min(im.h - 1.01, Math.max(0, (.5 - el / Math.PI) * im.h - .5)), y0 = py | 0, fy = py - y0, p = y0 * s + xa, q = y0 * s + xb, a = (1 - fx) * (1 - fy), b = fx * (1 - fy), c = (1 - fx) * fy, e = fx * fy, o = (j * w + i) * 4;
+      for (let k = 0; k < 3; k++) uit[o + k] = D[p + k] * a + D[q + k] * b + D[p + s + k] * c + D[q + s + k] * e; uit[o + 3] = 255;
+    }
+  }
+  return new ImageData(uit, w, h);
+}
 /* Vierhoek in een gewone foto (linksboven, rechtsboven, rechtsonder, linksonder) rechttrekken */
 export function hoekpunten(bron, h, w, ho) {
   const M = [], doel = [[0, 0], [1, 0], [1, 1], [0, 1]];
