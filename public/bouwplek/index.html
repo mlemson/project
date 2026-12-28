@@ -140,7 +140,7 @@ body.loopt #top,body.loopt #dock,body.loopt #stat,body.loopt #komp{display:none}
     <label class="chk"><input type="checkbox" id="lDak">Zonnepanelen en dakramen</label>
    </div>
    <div class="row" style="margin-top:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><button class="btn" id="zSchuin">Schuin</button><button class="btn" id="zBoven">Boven</button><button class="btn" id="zStraat">Straat</button></div>
-   <p>Tik op een gebouw of op de grond voor gegevens. Tik op een muur om er zelf een gevelfoto op te zetten.</p>
+   <p>Tik op een gebouw, een boom of de grond voor gegevens. Tik op een muur om er zelf een gevelfoto op te zetten.</p>
   </div>
   <div data-p="ontwerp" hidden>
    <h2>Jouw ontwerp</h2>
@@ -148,7 +148,7 @@ body.loopt #top,body.loopt #dock,body.loopt #stat,body.loopt #komp{display:none}
    <div id="geenOntwerp"><p>Nog geen model bij de hand?</p><button class="btn" id="voorbeeld" style="width:100%">Zet een voorbeeldgebouw neer</button></div>
    <div id="ontw" hidden>
     <p id="oNaam"></p>
-    <p>Sleep het gebouw om het te verplaatsen.</p>
+    <p>Sleep het gebouw om het te verplaatsen. Staat er een boom in de weg? Tik erop om hem weg te halen.</p>
     <div class="f"><label for="oRot">Draaien</label><input id="oRot" type="range" min="0" max="360" step="1"><output id="oRotO"></output></div>
     <div class="f"><label for="oH">Hoogte</label><input id="oH" type="range" min="-5" max="5" step="0.05"><output id="oHO"></output></div>
     <div class="f"><label for="oE">Eenheid</label><select id="oE"><option value="1">Meters</option><option value="0.01">Centimeters</option><option value="0.001">Millimeters</option><option value="0.0254">Inches</option><option value="0.3048">Voeten</option></select></div>
@@ -195,6 +195,6 @@ body.loopt #top,body.loopt #dock,body.loopt #stat,body.loopt #komp{display:none}
 <div id="gf" role="dialog" aria-label="Gevelfoto plaatsen" hidden><p id="gfT"></p><div><canvas id="gfC"></canvas></div><div class="row"><button class="btn" id="gfX">Annuleer</button><button class="btn p" id="gfOk">Zet op de gevel</button></div></div>
 <div id="toast" role="alert" hidden></div>
 
-<script type="module" src="app.js?v=1798307483"></script>
+<script type="module" src="app.js?v=1798307484"></script>
 </body>
 </html>
