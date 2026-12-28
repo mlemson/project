@@ -1,4 +1,4 @@
-/* Steenkleur en rechte daken uit gewone luchtfoto's.
+/* Echte gevels en rechte daken uit gewone luchtfoto's.
    Op een luchtfoto ligt een punt op hoogte z verschoven over k*z meter (k = kanteling, per plek en per jaar anders).
    1. schatK: zoek de k waarbij de dakranden uit 3DBAG op de randen in de foto vallen.
    2. strook: lees elke gevel uit het jaar waarin hij het best zichtbaar is.
@@ -73,6 +73,19 @@ export function daglicht(m, maat) {
   c[1] = Math.min(c[1], (c[0] + Math.min(c[0], c[2])) / 2 + 5); c[2] = Math.min(c[2], c[0] * 1.03); const top = Math.max(...c), l2 = c[0] * .35 + c[1] * .5 + c[2] * .15, ch = (top - Math.min(...c)) / Math.max(1, top);
   return (ch > .46 ? c.map(v => l2 + (v - l2) * .46 / ch) : c).map(v => Math.min(222, Math.max(24, v)));     // steen en stuc zijn warm of grijs, nooit fel
 }
+/* Deuren lopen door tot de grond, daarom mist het vlekkenfilter in ramen() ze. Hier per kolom: wijkt de strook van 0,25 tot 1,8 m af van de muur?
+   Alleen goed als er links, rechts en erboven wel muur is, zodat hagen, containers, auto's en schaduw afvallen. Geeft [[x0, x1, bovenkant, sterkte]] in meters */
+function deuren(L, w, h, mk, muur, dr, d) {
+  const rij = z => h - 1 - Math.round(z * PPM), uit = [], lm = muur[0] * .35 + muur[1] * .5 + muur[2] * .15, af = (x, y) => { const o = (y * w + x) * 4; return Math.abs(G[y * w + x] - lm) > dr && !(d[o + 1] > d[o] * 1.06 + 3 && d[o + 1] > d[o + 2] * 1.08 + 3); }; if (rij(3) < 0) return uit;
+  const G = new Float32Array(L.length); for (let y = Math.max(0, rij(3.1)); y < h; y++) for (let x = 0; x < w; x++) { let t = 0, n = 0; for (let j = Math.max(0, y - 2); j <= Math.min(h - 1, y + 2); j++) for (let i = Math.max(0, x - 1); i <= Math.min(w - 1, x + 1); i++) { t += L[j * w + i]; n++; } G[y * w + x] = t / n; }       // ruis eruit
+  const deel = (x0, x1, z0, z1) => { let n = 0, t = 0; for (let y = rij(z1); y <= rij(z0); y++) for (let x = Math.max(0, x0); x < Math.min(w, x1); x++) { if (mk && !mk[y * w + x]) continue; t++; if (af(x, y)) n++; } return t ? n / t : 1; };
+  const kant = Math.round(.3 * PPM); for (let x = 0, s = -1; x <= w; x++) {
+    const ja = x < w && deel(x, x + 1, .25, 1.8) > .8; if (ja) { if (s < 0) s = x; continue; } if (s < 0) continue; const a = s, b = x, br = (b - a) / PPM; s = -1;
+    if (br < .65 || br > 1.4 || a < kant || b > w - kant || deel(a - kant, a - 1, .25, 1.8) > .3 || deel(b + 1, b + kant, .25, 1.8) > .3 || deel(a, b, 2.65, 3) > .35) continue;
+    let z = 1.8; while (z < 2.6 && deel(a, b, z, z + .05) > .5) z += .08; let q = 0; for (let y = rij(1.8); y <= rij(.25); y++) for (let i = a; i < b; i++) q += Math.abs(L[y * w + i] - lm); uit.push([a / PPM, b / PPM, Math.max(2, Math.min(2.5, z)), q / (b - a) / (rij(.25) - rij(1.8) + 1)]);
+  }
+  return uit.sort((a, b) => b[3] - a[3]).slice(0, 3);
+}
 export function ramen(st, z) {
   const { d, w, h, m: mk } = st, N = w * h, L = new Float32Array(N); let gr = 0, leeg = 0;
   if (mk) { const l = []; for (let i = 0; i < N; i += 3) if (mk[i]) l.push(i); l.sort((a, b) => d[a * 4 + 1] - d[b * 4 + 1]); const q = l[l.length >> 1] || 0; for (let i = 0; i < N; i++) if (!mk[i]) for (let c = 0; c < 3; c++) d[i * 4 + c] = d[q * 4 + c]; }
@@ -97,6 +110,13 @@ export function ramen(st, z) {
   for (const kant of ['y0', 'y1']) { const l = [...R].sort((a, b) => a[kant] - b[kant]); let i = 0; while (i < l.length) { let j = i + 1; while (j < l.length && l[j][kant] - l[j - 1][kant] < .22 && l[j][kant] - l[i][kant] < .5) j++; const m = l[(i + j - 1) >> 1][kant]; for (let q = i; q < j; q++) l[q][kant] = m; i = j; } }
   const ruw = N / PPM / PPM, opp = R.reduce((a, r) => a + (r.x1 - r.x0) * (r.y1 - r.y0), 0) / ruw;
   uit.ramen = R.map(r => { const b = r.x1 - r.x0, laag = r.y0 < .55; return [r.x0, r.x1, laag && b < 1.35 && r.y1 > 1.7 ? 0 : Math.max(0, r.y0), r.y1, laag && b < 1.35 && r.y1 > 1.7 && r.y1 < 2.9 ? 3 : r.li > .5 ? 1 : 2, r.s]; });
+  if (gr / N <= .2 && z >= .17) for (const [x0, x1, y1, sterk] of deuren(L, w, h, mk, uit.muur, dr, d)) if (!uit.ramen.some(r => r[2] < 2 && Math.min(r[1], x1) - Math.max(r[0], x0) > .2)) uit.ramen.push([x0, x1, 0, y1, 3, sterk]);
   uit.opp = opp; uit.ruis = mid; uit.drempel = dr; uit.zeker = uit.groen > .2 || z < .17 ? 0 : R.length ? (opp > .035 && opp < .62 ? Math.min(1, z / .3) : 0) : (z > .22 && uit.deel > .72 ? .6 : 0); return uit;
+}
+/* Strook naar daglicht: kleur van de muur naar de gemeten steenkleur, in de hoogte iets verscherpt (de schuine blik smeert daar uit) */
+export function fotoLicht(st, muur, doel) {
+  const { d, w, h } = st, uit = new Uint8ClampedArray(d.length), f = muur.map((v, i) => Math.min(4, doel[i] / Math.max(12, v))), W5 = 3;
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const o = (y * w + x) * 4; for (let c = 0; c < 3; c++) { let s = 0, n = 0; for (let q = Math.max(0, y - W5); q <= Math.min(h - 1, y + W5); q++) { s += d[(q * w + x) * 4 + c]; n++; } const v = d[o + c]; uit[o + c] = (v + (v - s / n) * .9) * f[c]; } uit[o + 3] = 255; }
+  return uit;
 }
 

@@ -4,7 +4,8 @@ Zoek een plek in Nederland, zie de echte omgeving in 3D en zet je ontwerp (IFC, 
 
 - `index.html`: opmaak en bediening
 - `modellen.js`: ontwerpen inlezen uit IFC en SketchUp (SKP, DAE, KMZ)
-- `lucht.js`: kijkhoek en steenkleur uit gewone luchtfoto's
+- `gevels.js`: zelf gekozen foto's op een gevel zetten
+- `lucht.js`: echte gevels uit gewone luchtfoto's (kijkhoek, steenkleur, ramen en deuren)
 - `auto.js`: auto's herkennen op de luchtfoto met een klein netwerk (12.000 gewichten)
 - `app.js`: ophalen van kaartdata, opbouw van de 3D-omgeving en alle functies
 
@@ -25,9 +26,11 @@ De site heeft geen server of sleutel nodig: alle data komt rechtstreeks in de br
 
 Gebouwen worden herkend (woning, flat, winkel, horeca, kantoor, bedrijf, school, zorg, kerk, station, enzovoort) uit BAG-gebruiksdoel, OpenStreetMap, bouwjaar en vorm; zie `herken()` in `app.js`. Open de site met `?proef` voor een controleweergave zonder videokaart (`proef.js`).
 
-Gevels: ramen, deuren en metselwerk zijn altijd getekend, op bouwjaar, hoogte, breedte en soort gebouw. Er komen geen foto's op de muren (eind 2026 weggehaald: niet mooi genoeg). Alleen de steenkleur is gemeten: gebouwen staan op luchtfoto's nooit precies recht, dus `lucht.js` bepaalt per gebouw en per jaar (laatste zes) hoe schuin het erop staat door de dakranden uit 3DBAG over de foto te schuiven, en leest de kleur uit het beste jaar. Dezelfde meting legt de dakfoto's recht op de daken en haalt de dubbele dakranden van de grond.
+Gevels: gebouwen staan op luchtfoto's nooit precies recht. `lucht.js` bepaalt per gebouw en per jaar (laatste zes) hoe schuin het erop staat door de dakranden uit 3DBAG over de foto te schuiven, kiest per muur het beste jaar en meet daar steenkleur, ramen en deuren. Muren die in geen enkel jaar zichtbaar zijn, blijven een schatting op bouwjaar, hoogte en breedte. Dezelfde meting legt de dakfoto's recht op de daken en haalt de dubbele dakranden van de grond.
 
-In de controleweergave telt toets `z` vlakken die precies op elkaar liggen.
+Gemeten ramen, deuren en kleur staan altijd aan. Er worden geen straatfoto's meer gezocht en over gevels geplakt (dat kon alleen in Amsterdam en gaf een ongelijk beeld); alleen een foto die iemand zelf kiest komt op de muur.
+
+Foto's onder CC BY-SA vragen naamsvermelding, ook in geëxporteerde beelden en modellen. In de controleweergave telt toets `z` vlakken die precies op elkaar liggen.
 
 ## Ontwerp inlezen
 
@@ -40,7 +43,9 @@ In de controleweergave telt toets `z` vlakken die precies op elkaar liggen.
 
 IFC, SKP en DAE geven zelf hun eenheid op, dus daar wordt niets geraden. Ligt een deel tot 5 m onder nul (fundering, kelder), dan komt het nulpunt van de tekening op het maaiveld; bij te stellen met Hoogte. De lezers komen van jsDelivr en worden pas opgehaald als er zo'n bestand gekozen wordt; het bestand zelf blijft in de browser. `openskp` is een nagebouwde lezer voor een gesloten formaat: gaat een SKP mis, exporteer dan als DAE of GLB.
 
-Hoogtes: hekken, muurtjes, hagen en overkappingen krijgen de hoogte uit de AHN-meting van 0,5 m. Schuttingen en hagen op erven ontstaan waar op een perceelgrens iets van 0,75 tot 2,7 m hoog staat; infrarood bepaalt of het groen is. Struiken zijn groene plekken van 0,45 tot 2,4 m. Auto's komen uit de luchtfoto en worden daar uit de ondergrond gehaald.
+## Hoogtes
+
+Hekken, muurtjes, hagen en overkappingen krijgen de hoogte uit de AHN-meting van 0,5 m. Schuttingen en hagen op erven ontstaan waar op een perceelgrens iets van 0,75 tot 2,7 m hoog staat; infrarood bepaalt of het groen is. Struiken zijn groene plekken van 0,45 tot 2,4 m. Auto's komen uit de luchtfoto en worden daar uit de ondergrond gehaald.
 
 ## Details uit de metingen (december 2026)
 
