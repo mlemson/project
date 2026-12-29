@@ -51,7 +51,7 @@ svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.7;stro
 #panel h2{font-size:19px;line-height:1.2;margin:0 0 12px;letter-spacing:-.01em}
 #panel h3{font-size:14px;margin:18px 0 8px}#panel h3 span{font-weight:400;color:#5b6168;margin-left:4px}
 #panel p{margin:8px 0;color:var(--mute);font-size:14px}
-.f{display:grid;grid-template-columns:104px 1fr 62px;gap:10px;align-items:center;min-height:42px}
+.f[hidden],.chk[hidden]{display:none!important}.f{display:grid;grid-template-columns:104px 1fr 62px;gap:10px;align-items:center;min-height:42px}
 .f output{text-align:right;font-variant-numeric:tabular-nums;font-size:14px}
 .f input[type=number],.f input[type=date],.f select{grid-column:2/4;height:42px;border:1px solid var(--line);border-radius:6px;padding:0 10px;font-size:16px;width:100%;background:var(--paper)}
 input[type=range]{width:100%;accent-color:var(--ink);height:32px}
@@ -140,19 +140,20 @@ body.loopt #top,body.loopt #dock,body.loopt #stat,body.loopt #komp{display:none}
     <label class="chk"><input type="checkbox" id="lDak">Zonnepanelen en dakramen</label>
    </div>
    <div class="row" style="margin-top:12px;display:grid;grid-template-columns:repeat(3,1fr);gap:8px"><button class="btn" id="zSchuin">Schuin</button><button class="btn" id="zBoven">Boven</button><button class="btn" id="zStraat">Straat</button></div>
-   <p>Tik op een gebouw, een boom of de grond voor gegevens. Tik op een muur om er zelf een gevelfoto op te zetten.</p>
+   <p>Tik op een gebouw, een boom of de grond voor gegevens. Bij een gebouw kun je de soort wisselen, bijvoorbeeld van woning naar school. Tik op een muur om er zelf een gevelfoto op te zetten.</p>
   </div>
   <div data-p="ontwerp" hidden>
    <h2>Jouw ontwerp</h2>
    <label id="drop"><input type="file" id="file" multiple accept=".ifc,.ifczip,.skp,.dae,.kmz,.zip,.glb,.gltf,.obj,.mtl,.bin,.png,.jpg,.jpeg,.webp">Kies een 3D-model<small>IFC, SketchUp (SKP, DAE, KMZ), GLB, GLTF of OBJ. Kies losse texturen en MTL tegelijk mee.</small></label>
-   <div id="geenOntwerp"><p>Nog geen model bij de hand?</p><button class="btn" id="voorbeeld" style="width:100%">Zet een voorbeeldgebouw neer</button></div>
+   <div id="geenOntwerp"><p>Nog geen model bij de hand? Kies er een uit de bibliotheek.</p><div class="f"><label for="bieb">Gebouw</label><select id="bieb"></select></div><button class="btn p" id="biebZet" style="width:100%;margin-top:8px">Zet dit gebouw neer</button><button class="btn" id="voorbeeld" style="width:100%;margin-top:8px">Zet een voorbeeldgebouw neer</button></div>
    <div id="ontw" hidden>
     <p id="oNaam"></p>
     <p>Sleep het gebouw om het te verplaatsen. Staat er een boom in de weg? Tik erop om hem weg te halen.</p>
+    <div id="oBieb" hidden><div class="f"><label for="oBw">Breedte</label><input id="oBw" type="range"><output id="oBwO"></output></div><div class="f"><label for="oBd">Diepte</label><input id="oBd" type="range"><output id="oBdO"></output></div><div class="f"><label for="oBh">Hoogte gebouw</label><input id="oBh" type="range"><output id="oBhO"></output></div></div>
     <div class="f"><label for="oRot">Draaien</label><input id="oRot" type="range" min="0" max="360" step="1"><output id="oRotO"></output></div>
-    <div class="f"><label for="oH">Hoogte</label><input id="oH" type="range" min="-5" max="5" step="0.05"><output id="oHO"></output></div>
-    <div class="f"><label for="oE">Eenheid</label><select id="oE"><option value="1">Meters</option><option value="0.01">Centimeters</option><option value="0.001">Millimeters</option><option value="0.0254">Inches</option><option value="0.3048">Voeten</option></select></div>
-    <label class="chk"><input type="checkbox" id="oZ">Model ligt op zijn kant (Z-as omhoog)</label>
+    <div class="f"><label for="oH">Omhoog</label><input id="oH" type="range" min="-5" max="5" step="0.05"><output id="oHO"></output></div>
+    <div class="f" id="oEr"><label for="oE">Eenheid</label><select id="oE"><option value="1">Meters</option><option value="0.01">Centimeters</option><option value="0.001">Millimeters</option><option value="0.0254">Inches</option><option value="0.3048">Voeten</option></select></div>
+    <label class="chk" id="oZr"><input type="checkbox" id="oZ">Model ligt op zijn kant (Z-as omhoog)</label>
     <div class="row"><button class="btn p" id="oVrij">Maak plek vrij</button><button class="btn" id="oZoom">Bekijk</button><button class="btn" id="oWeg">Verwijder</button></div>
    </div>
    <div id="verb" hidden><h3><span id="verbN"></span></h3><button class="btn" id="verbT" style="width:100%">Zet alles terug</button></div>
@@ -179,7 +180,7 @@ body.loopt #top,body.loopt #dock,body.loopt #stat,body.loopt #komp{display:none}
    <h3>Delen</h3>
    <button class="btn" id="deel" style="width:100%">Kopieer link naar deze plek</button>
   </div>
-  <div data-p="info" hidden><h2 id="iT"></h2><canvas id="iF" hidden style="display:block;width:100%;border-radius:6px"></canvas><p id="iFt" hidden style="margin:6px 0 12px"></p><dl id="iD"></dl><p id="iGt" hidden style="margin:14px 0 6px;font-weight:600">Gevelkleur</p><div id="iG" hidden></div><p id="iN"></p><div class="row" id="iK" style="margin-top:12px"></div></div>
+  <div data-p="info" hidden><h2 id="iT"></h2><div id="iS" hidden style="margin-bottom:14px"><h3>Soort gebouw</h3><div class="f"><label for="iSs">Soort</label><select id="iSs"></select></div><div class="f" id="iSmr"><label for="iSm">Model</label><select id="iSm"></select></div><div class="f" id="iShr" hidden><label for="iSh">Hoogte</label><input id="iSh" type="range"><output id="iSho"></output></div><p id="iSn"></p></div><canvas id="iF" hidden style="display:block;width:100%;border-radius:6px"></canvas><p id="iFt" hidden style="margin:6px 0 12px"></p><dl id="iD"></dl><p id="iGt" hidden style="margin:14px 0 6px;font-weight:600">Gevelkleur</p><div id="iG" hidden></div><p id="iN"></p><div class="row" id="iK" style="margin-top:12px"></div></div>
  </div>
  <div id="tabs" role="tablist">
   <button role="tab" data-t="plek"><svg class="i"><path d="M10 18s6-5.500 6-10a6 6 0 0 0-12 0c0 4.500 6 10 6 10z"/><circle cx="10" cy="8" r="2"/></svg>Omgeving</button>
@@ -195,6 +196,6 @@ body.loopt #top,body.loopt #dock,body.loopt #stat,body.loopt #komp{display:none}
 <div id="gf" role="dialog" aria-label="Gevelfoto plaatsen" hidden><p id="gfT"></p><div><canvas id="gfC"></canvas></div><div class="row"><button class="btn" id="gfX">Annuleer</button><button class="btn p" id="gfOk">Zet op de gevel</button></div></div>
 <div id="toast" role="alert" hidden></div>
 
-<script type="module" src="app.js?v=1798307485"></script>
+<script type="module" src="app.js?v=1798307486"></script>
 </body>
 </html>

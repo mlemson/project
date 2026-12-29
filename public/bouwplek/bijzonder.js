@@ -3,8 +3,11 @@
    Zuiver rekenwerk: K = kleurBouw() uit app.js, x/y in meters rond het midden, hoogte h in de scene. */
 const TAU = Math.PI * 2, klem = (v, a, b) => Math.min(b, Math.max(a, v)), mix = (a, b, t) => a + (b - a) * t;
 const lin = h => [1, 3, 5].map(i => { const v = parseInt(h.slice(i, i + 2), 16) / 255; return v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4; });
-const tint = (k, f) => k.map(v => v * f);
-const KL = Object.fromEntries(Object.entries({ baksteen: '#7c5a4b', licht: '#b9b0a0', beton: '#aaa69c', donker: '#191b1d', glas: '#2a3a44', wit: '#e4e2dc', rood: '#a8322a', lei: '#41474b', riet: '#6f6047', hout: '#5a4a38', metaal: '#8f9699', gras: '#4f7a35', gras2: '#5a8a3d', koper: '#6f9a86', doek: '#c9c0ac', groen: '#2f4a3a' }).map(([k, v]) => [k, lin(v)]));
+/* Oppervlak van een kleur (k.m); de tekening erbij staat in STOFGL in app.js */
+export const STOF = { baksteen: 1, natuursteen: 2, lei: 3, riet: 4, hout: 5, beton: 6, zink: 7, panelen: 8, koper: 9, tufsteen: 10, speklaag: 11 };
+export const metStof = (k, m) => Object.assign(k, { m });
+const tint = (k, f) => metStof(k.map(v => v * f), k.m), KLSTOF = { baksteen: 1, licht: 2, beton: 6, lei: 3, riet: 4, hout: 5, metaal: 7, koper: 9 };
+const KL = Object.fromEntries(Object.entries({ baksteen: '#7c5a4b', licht: '#b9b0a0', beton: '#aaa69c', donker: '#191b1d', glas: '#2a3a44', wit: '#e4e2dc', rood: '#a8322a', lei: '#41474b', riet: '#6f6047', hout: '#5a4a38', metaal: '#8f9699', gras: '#4f7a35', gras2: '#5a8a3d', koper: '#6f9a86', doek: '#c9c0ac', groen: '#2f4a3a' }).map(([k, v]) => [k, metStof(lin(v), KLSTOF[k])]));
 
 /* ---- herkennen ---- */
 const SOORTEN = [[/klokkentoren/, 'klokkentoren'], [/moskee/, 'moskee'], [/synagoge/, 'synagoge'], [/kerk|klooster|abdij|kapel|religieus/, 'kerk'], [/stadion/, 'stadion'], [/watertoren/, 'watertoren'], [/vuurtoren|lichttoren/, 'vuurtoren'], [/windturbine/, 'windturbine'], [/^windmolen(?!tje)/, 'molen'], [/schoorsteen/, 'schoorsteen'], [/silo|^tank$|gashouder/, 'silo'], [/kasteel|paleis/, 'kasteel'], [/fort|bunker/, 'fort'], [/toren/, 'toren'],
@@ -71,7 +74,7 @@ export function molen(K, o) {
 /* Kasteeltoren naar foto's van onder meer het Muiderslot: schacht, iets uitgebouwde borstwering met een rij openingen, kantelen,
    en een smal, steil leien dak dat binnen die rand staat. o = { x, y, A, B, as, g, hb, ht, rond, k } */
 export function kasteeltoren(K, o) {
-  const { x, y, g, k } = o, r = Math.sqrt(o.A * o.B) / 2, n = o.rond ? 24 : 4, w0 = Math.atan2(o.as[1], o.as[0]), rot = o.rond ? 0 : w0 + Math.PI / 4, f = o.rond ? 1 : Math.SQRT2, hb = Math.max(o.hb, o.ht - r * 4), dak = o.ht - hb > 1.5, top = dak ? Math.max(o.ht, hb + r * 2) : hb, R = 1.07 * r, rand = tint(k, 1.12), M = Math.min(2.6, hb * .25);
+  const { x, y, g } = o, k = o.k.m ? o.k : metStof(o.k.slice(), STOF.baksteen), r = Math.sqrt(o.A * o.B) / 2, n = o.rond ? 24 : 4, w0 = Math.atan2(o.as[1], o.as[0]), rot = o.rond ? 0 : w0 + Math.PI / 4, f = o.rond ? 1 : Math.SQRT2, hb = Math.max(o.hb, o.ht - r * 4), dak = o.ht - hb > 1.5, top = dak ? Math.max(o.ht, hb + r * 2) : hb, R = 1.07 * r, rand = tint(k, 1.12), M = Math.min(2.6, hb * .25);
   draai(K, x, y, [[r * f * 1.05, g - 1.2, k], [r * f, g + 1.2, k], [r * f, g + hb - M - .35, k], [R * f, g + hb - M, k], [R * f, g + hb - .12, rand], [R * f, g + hb, rand], [(R - .5) * f, g + hb, rand], [(R - .5) * f, g + hb - .9, k], [0, g + hb - .9, KL.beton]], n, rot, .03);
   if (dak) { const d = R - .75; draai(K, x, y, [[d * f, g + hb - .95, KL.lei], [d * f * .56, g + mix(hb, top, .42), KL.lei], [.06, g + top, KL.donker], [.04, g + top + 1.3, KL.donker], [0, g + top + 1.3, KL.donker]], o.rond ? 12 : 4, rot, .05); K.blok(x, y, .24, .24, g + top + .2, g + top + .42, lin('#b08d3c'), 1, 0); }
   // plekken rondom op afstand d van het midden: [x, y, richting langs de muur]
@@ -135,6 +138,31 @@ export function stadion(K, o, dak) {
   return { dicht, zitplaats: rijen * n, top: hoogst, L: R.L, B: R.B };
 }
 
+/* ---- bekende gebouwen met hun eigen gevelmateriaal ----
+   x/y = punt in het gebouw (RD); paleis = hoge schuiframen; muur, toren, spits en lantaarn = [kleur, STOF]. Kleuren zijn benaderd. */
+const { natuursteen: NS, tufsteen: TS, speklaag: SL, baksteen: BS, zink: ZN } = STOF;
+export const LANDMARK = [
+  { naam: 'Schildkerk Rijssen', x: 232399, y: 480581, muur: ['#866251', BS] },
+  { naam: 'Domkerk', x: 136854, y: 455879, muur: ['#9d8a7a', NS] },
+  { naam: 'Martinikerk en Martinitoren', x: 233926, y: 582082, muur: ['#8a604d', BS], toren: ['#a0958a', NS], lantaarn: ['#a0968a', NS] },
+  { naam: 'Sint-Janskathedraal', x: 149554, y: 411035, muur: ['#aa9a8a', NS], toren: ['#846251', BS], midden: ['#a49382', NS], lantaarn: ['#a0958a', NS] },
+  { naam: 'Grote Kerk Breda', x: 112595, y: 400194, muur: ['#b7a89a', NS], toren: ['#b0a696', NS], lantaarn: ['#b0a696', NS] },
+  { naam: 'Eusebiuskerk', x: 190932, y: 443534, muur: ['#af9c89', TS], toren: ['#b3a48f', TS], lantaarn: ['#b3a48f', TS] },
+  { naam: 'Peperbus', x: 202693, y: 502958, muur: ['#825343', BS], toren: ['#825343', BS] },
+  { naam: 'Nieuwe Kerk Delft', x: 84536, y: 447604, muur: ['#86634f', BS], toren: ['#918173', NS], lantaarn: ['#6e665b', NS] },
+  { naam: 'Oude Kerk Delft', x: 84198, y: 447640, muur: ['#80594a', BS] },
+  { naam: 'Grote of Sint-Bavokerk', x: 103940, y: 488398, muur: ['#8c6b57', BS], toren: ['#85898a', ZN] },
+  { naam: 'Sint-Servaasbasiliek', x: 176120, y: 317715, muur: ['#aa9377', TS], toren: ['#a79176', TS] },
+  { naam: 'Onze-Lieve-Vrouwebasiliek', x: 176585, y: 317557, muur: ['#93806b', TS], toren: ['#8e7c68', TS] },
+  { naam: 'Koninklijk Paleis Amsterdam', x: 121232, y: 487368, muur: ['#b29f91', NS], paleis: true },
+  { naam: 'Stadhuis van Gouda', x: 108545, y: 447249, muur: ['#b0a294', NS] },
+  { naam: 'Stadhuis van Middelburg', x: 31671, y: 391496, muur: ['#ad9f91', NS] },
+  { naam: 'Rijksmuseum', x: 120800, y: 485909, muur: ['#84503f', SL], paleis: true },
+  { naam: 'Amsterdam Centraal', x: 121862, y: 488030, muur: ['#844d3d', SL], paleis: true },
+  { naam: 'Vredespaleis', x: 80132, y: 455917, muur: ['#875a49', SL], paleis: true },
+  { naam: 'Ridderzaal', x: 81393, y: 455140, muur: ['#8b6350', BS] },
+  { naam: 'Beurs van Berlage', x: 121570, y: 487578, muur: ['#8a5140', BS] }
+];
 /* ---- korte lijst bekende gebouwen, met de hand gemaakt. id = pandnummer in de BAG, x/y = midden in RD ---- */
 export const BEKEND = {
   '0344100000039864': { naam: 'Domtoren', x: 136778.6, y: 455856, soort: 'klokkentoren', h: 112.3, bouw: domtoren },
@@ -144,7 +172,7 @@ export const BEKEND = {
 /* spitsboog als donker vlak met lichte rand, op een wand: q(u, h, d) geeft een punt in de scene */
 function spitsboog(K, q, u, b, h0, h1, k = KL.donker, rand = KL.licht) { for (const [m, d, kl] of [[.28, .05, rand], [0, .1, k]]) { const w = b / 2 + m, s = h1 - b * .95, t = h1 + m, l = [[-w, h0 - m], [w, h0 - m], [w, s], [w * .8, mix(s, t, .5)], [w * .42, mix(s, t, .83)], [0, t], [-w * .42, mix(s, t, .83)], [-w * .8, mix(s, t, .5)], [-w, s]]; for (let i = 1; i < l.length - 1; i++) K.v4(q(u + l[0][0], l[0][1], d), q(u + l[i][0], l[i][1], d), q(u + l[i + 1][0], l[i + 1][1], d), q(u + l[i + 1][0], l[i + 1][1], d), kl); } const st = b > 1.6 ? [-b / 6, b / 6] : [0]; for (const s of st) balk(K, q(u + s, h0, .14), q(u + s, h1 - b * .4, .14), .14, rand); }
 export function domtoren(K, { x, y, g }) {
-  const rot = .262, co = Math.cos(rot), si = Math.sin(rot), P = (u, v, h) => [x + u * co - v * si, g + h, -(y + u * si + v * co)], st = lin('#8f8272'), zs = lin('#a79b86'), vier = (b, h0, h1, k) => { const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, d]) => [a * b / 2, d * b / 2]); c.forEach((p, i) => { const q = c[(i + 1) % 4]; K.v4(P(...p, h0), P(...q, h0), P(...q, h1), P(...p, h1), k); }); K.v4(...c.map(p => P(...p, h1)), KL.lei); }, wand = (i, b) => (u, h, d) => { const a = i * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), w = b / 2 + d; return P(c * w - s * u, s * w + c * u, h); };
+  const rot = .262, co = Math.cos(rot), si = Math.sin(rot), P = (u, v, h) => [x + u * co - v * si, g + h, -(y + u * si + v * co)], st = metStof(lin('#80705f'), STOF.baksteen), zs = metStof(lin('#a39a89'), STOF.natuursteen), vier = (b, h0, h1, k) => { const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([a, d]) => [a * b / 2, d * b / 2]); c.forEach((p, i) => { const q = c[(i + 1) % 4]; K.v4(P(...p, h0), P(...q, h0), P(...q, h1), P(...p, h1), k); }); K.v4(...c.map(p => P(...p, h1)), KL.lei); }, wand = (i, b) => (u, h, d) => { const a = i * Math.PI / 2, c = Math.cos(a), s = Math.sin(a), w = b / 2 + d; return P(c * w - s * u, s * w + c * u, h); };
   const blok = (u, v, b, h0, h1, k) => { const c = [[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([p, q]) => [u + p * b / 2, v + q * b / 2]); c.forEach((p, i) => { const q = c[(i + 1) % 4]; K.v4(P(...p, h0), P(...q, h0), P(...q, h1), P(...p, h1), k); }); K.v4(...c.map(p => P(...p, h1)), k); }, omgang = (b, h) => { for (let i = 0; i < 4; i++) { const w = wand(i, b); for (const [a, c, d] of [[-b / 2 - .4, b / 2 + .4, 1.15], [-b / 2 - .4, b / 2 + .4, .15]]) balk(K, w(a, h + d, .3), w(c, h + d, .3), .3, zs); for (let u = -b / 2; u <= b / 2 + .01; u += b / 14) balk(K, w(u, h, .3), w(u, h + 1.15, .3), .18, zs); } for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { blok(a * b / 2, c * b / 2, 1.1, h, h + 3, zs); K.v4(P(a * b / 2 - .55, c * b / 2 - .55, h + 3), P(a * b / 2 + .55, c * b / 2 - .55, h + 3), P(a * b / 2, c * b / 2, h + 5.4), P(a * b / 2, c * b / 2, h + 5.4), zs); K.v4(P(a * b / 2 + .55, c * b / 2 + .55, h + 3), P(a * b / 2 - .55, c * b / 2 + .55, h + 3), P(a * b / 2, c * b / 2, h + 5.4), P(a * b / 2, c * b / 2, h + 5.4), zs); } };
   // eerste en tweede vierkant: gemetseld, met blinde nissen; hoogtes ingeschat naar foto's, totaal 112,3 m
   vier(19.4, -1, 39.5, st); vier(16.4, 39.5, 70, st); for (const [b, l] of [[19.4, [6, 18.5, 29, 39]], [16.4, [44, 57, 69.4]]]) for (const h of l) for (let i = 0; i < 4; i++) balk(K, wand(i, b)(-b / 2 - .2, h, .12), wand(i, b)(b / 2 + .2, h, .12), .5, zs);
@@ -156,13 +184,13 @@ export function domtoren(K, { x, y, g }) {
   draai(K, x, y, [[7, 97, zs], [7, 98.2, KL.lei], [5.4, 98.3, KL.lei], [2.6, 104, KL.lei], [.9, 108, KL.lei], [.12, 110.2, KL.donker], [.08, 112.3, KL.donker]].map(q => [q[0], g + q[1], q[2]]), 8, acht); balk(K, P(-.7, 0, 111.3), P(.7, 0, 111.3), .12, KL.donker);
 }
 export function euromast(K, { x, y, g }) {
-  const b = lin('#b7b3a9'), R = 4.8, v = lv => draai(K, x, y, lv.map(q => [q[0], g + q[1], q[2]]), 28, 0, .03); v([[R + .3, -1, b], [R, 2, b], [R, 104, b], [0, 104, b]]); v([[R, 30, b], [9.5, 31, KL.wit], [9.5, 32, KL.glas], [9.2, 34.2, KL.wit], [R, 34.6, b]]);
+  const b = metStof(lin('#aeaaa0'), STOF.beton), wp = metStof(lin('#dedcd5'), STOF.panelen), R = 4.8, v = lv => draai(K, x, y, lv.map(q => [q[0], g + q[1], q[2]]), 28, 0, .03); v([[R + .3, -1, b], [R, 2, b], [R, 104, b], [0, 104, b]]); v([[R, 30, b], [9.5, 31, wp], [9.5, 32, KL.glas], [9.2, 34.2, wp], [R, 34.6, b]]);
   // kraaiennest op 96 tot 104 m, daarboven de Space Tower tot 185 m
-  v([[R, 91.5, b], [12.6, 95.4, KL.wit], [13, 96.4, KL.glas], [13, 99.2, KL.wit], [13.2, 100, KL.wit], [11.2, 100.1, KL.glas], [11.2, 103, KL.wit], [11.6, 103.6, KL.wit], [0, 104, KL.wit]]); hek(K, x, y, 12.9, g + 100, KL.metaal, 32); for (let i = 0; i < 28; i++) { const w = i / 28 * TAU, p = h => [x + Math.cos(w) * 13.05, g + h, -(y + Math.sin(w) * 13.05)]; balk(K, p(96.4), p(99.2), .14, KL.wit); }
-  v([[1.7, 104, KL.wit], [1.3, 176, KL.wit], [.35, 176.5, KL.rood], [.12, 185, KL.rood]]); v([[1.6, 128, KL.metaal], [3.2, 128.2, KL.glas], [3.2, 131.4, KL.metaal], [1.6, 131.8, KL.metaal]]); for (let i = 0; i < 4; i++) { const w = i / 4 * TAU + .6; opening(K, x, y, () => R, w, 1.1, g + 6, g + 28, KL.donker, .05); opening(K, x, y, () => R, w, 1.1, g + 36, g + 90, tint(b, .8), .05); } v([[14, -1, b], [14, 3.4, KL.glas], [14, 4.2, b], [14.4, 4.6, b], [0, 4.7, b]]);
+  v([[R, 91.5, b], [12.6, 95.4, wp], [13, 96.4, KL.glas], [13, 99.2, wp], [13.2, 100, KL.wit], [11.2, 100.1, KL.glas], [11.2, 103, KL.wit], [11.6, 103.6, KL.wit], [0, 104, KL.wit]]); hek(K, x, y, 12.9, g + 100, KL.metaal, 32); for (let i = 0; i < 28; i++) { const w = i / 28 * TAU, p = h => [x + Math.cos(w) * 13.05, g + h, -(y + Math.sin(w) * 13.05)]; balk(K, p(96.4), p(99.2), .14, KL.wit); }
+  v([[1.7, 104, wp], [1.3, 176, KL.wit], [.35, 176.5, KL.rood], [.12, 185, KL.rood]]); v([[1.6, 128, KL.metaal], [3.2, 128.2, KL.glas], [3.2, 131.4, KL.metaal], [1.6, 131.8, KL.metaal]]); for (let i = 0; i < 4; i++) { const w = i / 4 * TAU + .6; opening(K, x, y, () => R, w, 1.1, g + 6, g + 28, KL.donker, .05); opening(K, x, y, () => R, w, 1.1, g + 36, g + 90, tint(b, .8), .05); } v([[14, -1, b], [14, 3.4, KL.glas], [14, 4.2, b], [14.4, 4.6, b], [0, 4.7, b]]);
 }
 export function evoluon(K, { x, y, g }) {
-  const b = lin('#c9c7c0'), v = (lv, n = 48) => draai(K, x, y, lv.map(q => [q[0], g + q[1], q[2]]), n, 0, .04);
+  const b = metStof(lin('#c4c1b9'), STOF.beton), v = (lv, n = 48) => draai(K, x, y, lv.map(q => [q[0], g + q[1], q[2]]), n, 0, .04);
   v([[11, -.5, b], [11, 7.6, KL.donker], [0, 7.6, b]], 32); v([[11, 6.9, b], [20, 8.1, tint(b, .92)], [30, 11, b], [36, 14.2, b], [38.5, 16.2, KL.glas], [38.5, 17.6, b], [38, 18.2, b]]); v(Array.from({ length: 12 }, (_, i) => { const r = mix(38, 9, i / 11); return [r, 18.2 + 12.5 * (1 - (r / 38) ** 2) , b]; })); v([[9, 29.9, KL.glas], [8.6, 30.7, KL.metaal], [5, 31.3, KL.metaal], [0, 31.5, KL.metaal]]);
   for (let i = 0; i < 12; i++) for (const s of [-1, 1]) { const w = i / 12 * TAU, p = (r, a, h) => [x + Math.cos(a) * r, g + h, -(y + Math.sin(a) * r)]; balk(K, p(21.5, w, -.3), p(27, w + s * .13, 10), .75, b); } for (let i = 0; i < 48; i++) { const w = i / 48 * TAU; opening(K, x, y, () => 38.5, w, .3, g + 16.2, g + 17.6, b, .06); }
 }

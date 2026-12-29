@@ -9,6 +9,7 @@ Zoek een plek in Nederland, zie de echte omgeving in 3D en zet je ontwerp (IFC, 
 - `lucht.js`: echte gevels uit gewone luchtfoto's (kijkhoek, steenkleur, ramen en deuren)
 - `auto.js`: auto's herkennen op de luchtfoto met een klein netwerk (12.000 gewichten)
 - `bijzonder.js`: kerken, torens, molens, kastelen en stadions: herkennen uit TOP10NL en natekenen
+- `gebouwen.js`: bibliotheek met 41 gebouwen die zich aanpassen aan breedte, diepte en hoogte
 - `app.js`: ophalen van kaartdata, opbouw van de 3D-omgeving en alle functies
 
 De site heeft geen server of sleutel nodig: alle data komt rechtstreeks in de browser binnen. Lokaal draaien: `python3 -m http.server` in deze map.
@@ -94,3 +95,11 @@ Hekken, muurtjes, hagen en overkappingen krijgen de hoogte uit de AHN-meting van
 - **Stadions**: het veld is het gat in de omtrek van TOP10NL, of de grote lage plek in de hoogtemeting. Losse tribunes rond een veld tellen als een stadion. Bij een dicht dak zonder bekend veld (GelreDome) blijft 3DBAG staan en wordt alleen het gat in het dak gevuld.
 - **Vaste lijst** (`BEKEND` in `bijzonder.js`, op BAG-nummer): Domtoren, Euromast en Evoluon, met de hand nagemaakt op bekende maten. Een gebouw toevoegen: BAG-nummer, midden in RD, hoogte en een bouwfunctie.
 - `knipBuren()` haalt stukken toren weg die 3DBAG aan een buurhuis geeft.
+- **Rond een kerktoren** haalt `torenVoet()` alleen de resten van de oude toren uit 3DBAG weg. Dakvlakken worden niet verbogen; een gat ernaast wordt gedicht in het vlak van het dak. `muurstuk()` laat korte muren doorlopen tot de torenhoek.
+- **Materialen**: een kleur kan een oppervlak hebben (`k.m`, nummers in `STOF`): baksteen, natuursteen, tufsteen, lei, riet, hout, beton, zink, panelen, koper. De tekening staat in `STOFGL` in `app.js`; fijne patronen vervagen op afstand.
+- **Bekende gebouwen met eigen gevel** (`LANDMARK` in `bijzonder.js`, op RD-punt): steensoort en kleur van muur, toren en lantaarn. Kleuren zijn benaderd. Voor muren zit het materiaal achter de komma van de gevelcode (`STOFDEEL`). Noemt OpenStreetMap natuursteen of tufsteen bij een kerk, dan geldt dat ook.
+
+## Van soort wisselen
+- Klik een gebouw aan en kies boven in het paneel een soort en een model. De keuze staat in `localStorage` (`bouwplek-soort`, per BAG-nummer) en blijft na herladen. "Automatisch" zet het herkende gebouw terug.
+- `zetType()` verbergt het gemeten gebouw en zet er een model uit `gebouwen.js` neer, passend op de kleinste rechthoek om het grondvlak. Past geen model, dan blijft de gemeten vorm staan en wisselen alleen de gevels.
+- Dezelfde modellen zijn onder Ontwerp als los gebouw neer te zetten. Een model toevoegen: een regel in `MODELLEN` met naam, soort, maten en een bouwfunctie.
