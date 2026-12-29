@@ -8,6 +8,7 @@ Zoek een plek in Nederland, zie de echte omgeving in 3D en zet je ontwerp (IFC, 
 - `gevels.js`: straatfoto's om ramen en deuren te meten, en zelf gekozen foto's op een gevel zetten
 - `lucht.js`: echte gevels uit gewone luchtfoto's (kijkhoek, steenkleur, ramen en deuren)
 - `auto.js`: auto's herkennen op de luchtfoto met een klein netwerk (12.000 gewichten)
+- `bijzonder.js`: kerken, torens, molens, kastelen en stadions: herkennen uit TOP10NL en natekenen
 - `app.js`: ophalen van kaartdata, opbouw van de 3D-omgeving en alle functies
 
 De site heeft geen server of sleutel nodig: alle data komt rechtstreeks in de browser binnen. Lokaal draaien: `python3 -m http.server` in deze map.
@@ -23,6 +24,7 @@ De site heeft geen server of sleutel nodig: alle data komt rechtstreeks in de br
 | Adressen, bouwjaar, gebruik | BAG via PDOK |
 | Percelen | Kadastrale kaart via PDOK |
 | Bomen, bankjes, hagen, winkels, soort gebouw | OpenStreetMap via Geofabrik, ODbL |
+| Kerken, torens, molens, kastelen, stadions: soort en naam | TOP10NL (Kadaster) via PDOK, CC BY 4.0 |
 | Bestemming | Ruimtelijke plannen via PDOK |
 
 Gebouwen worden herkend (woning, flat, winkel, horeca, kantoor, bedrijf, school, zorg, kerk, station, enzovoort) uit BAG-gebruiksdoel, OpenStreetMap, bouwjaar en vorm; zie `herken()` in `app.js`. Open de site met `?proef` voor een controleweergave zonder videokaart (`proef.js`).
@@ -81,3 +83,14 @@ Hekken, muurtjes, hagen en overkappingen krijgen de hoogte uit de AHN-meting van
 - `brug.js`: bogen, vakwerk en tuien uit wat er boven het brugdek uitsteekt. OpenStreetMap (`bridge:structure`) geeft alleen een hint voor het type; plek, lengte en hoogte komen uit de meting. Kleur, hangers en schoren zijn ingetekend. Bogen onder het dek zijn niet te meten en worden niet getekend.
 - Geen boom op een vlak bovenvlak (perronkap, dek, dak), naast een brugrand of midden in het water: `gladheid()` in `brug.js`.
 - Details (straatmeubilair en terrassen, auto's, zonnepanelen en dakramen) staan standaard uit en worden pas gezocht als het vinkje aan gaat; de keuze blijft in de browser bewaard.
+
+## Bijzondere gebouwen
+
+- Soort en naam komen uit TOP10NL (`typegebouw`, `naam`, `soortnaam`), aangevuld met OpenStreetMap. `kiesPanden()` in `bijzonder.js` zoekt er het BAG-pand bij. TOP10NL bevat soms fouten; de vaste lijst gaat voor.
+- **Gemeten**: plek, omtrek, breedte en hoogte (AHN en 3DBAG), het stadiondak en de grootte van het veld.
+- **Ingevuld, passend bij de soort**: ramen, steunberen, galmgaten, wijzerplaat, wieken, lichthuis, tribunerijen, stoelkleur en lijnen op het veld. Het infopaneel noemt dat onder "Zelf ingevuld".
+- **Kerktorens**: `toren.js` zoekt ze in de hoogtemeting. Mist er een die wel op de kaart staat, dan wordt alleen op die plek opnieuw gezocht.
+- **Kastelen** krijgen dikke muren met weinig, kleine kruisvensters, kantelen op vrije buitenmuren en eigen torens (`kasteeltoren`), nagetekend naar foto's van het Muiderslot. De maat van ronde hoektorens komt uit de BAG-omtrek (`torenCirkel`). Steen van voor 1700 is grijsbruin; dat is een schatting. Paleizen en landhuizen vanaf ongeveer 1680 krijgen hoge schuiframen op een rij (`stijlVan` in `app.js`).
+- **Stadions**: het veld is het gat in de omtrek van TOP10NL, of de grote lage plek in de hoogtemeting. Losse tribunes rond een veld tellen als een stadion. Bij een dicht dak zonder bekend veld (GelreDome) blijft 3DBAG staan en wordt alleen het gat in het dak gevuld.
+- **Vaste lijst** (`BEKEND` in `bijzonder.js`, op BAG-nummer): Domtoren, Euromast en Evoluon, met de hand nagemaakt op bekende maten. Een gebouw toevoegen: BAG-nummer, midden in RD, hoogte en een bouwfunctie.
+- `knipBuren()` haalt stukken toren weg die 3DBAG aan een buurhuis geeft.
